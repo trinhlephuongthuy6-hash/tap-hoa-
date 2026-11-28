@@ -85,13 +85,28 @@
             <button onclick="switchTab('tax')" id="tab-tax" class="top-tab-btn">📄 Thuế 6 Tháng</button>
         </div>
 
-        <div id="view-pos">
+                <div id="view-pos">
             <div class="search-row">
                 <input type="text" id="search-product" onkeyup="renderPOS()" placeholder="🔍 Tìm tên hàng hoặc nhập mã..." class="input-box">
-                <button onclick="startScanner('sell')" class="btn-scan">||||| Quét Mã Bán</button>
+                <button onclick="startScanner('sell')" class="btn-scan">||||| Quét Mã</button>
             </div>
-            <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">Bấm vào sản phẩm hoặc quét mã vạch để bán:</div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">Bấm vào sản phẩm hoặc quét mã để thêm vào đơn:</div>
             <div id="pos-product-list" class="product-grid"></div>
+
+            <!-- Khung Giỏ Hàng Thanh Toán -->
+            <div id="cart-box" class="card hidden" style="margin-top:16px; border-color:#3b82f6;">
+                <div class="card-title" style="margin-bottom:8px;">
+                    <span style="color:#60a5fa;">🧾 Đơn hàng hiện tại</span>
+                    <button onclick="clearCart()" class="btn-small" style="color:#f87171;">Xóa đơn</button>
+                </div>
+                <div id="cart-items"></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;margin-top:8px;border-top:1px solid #1e293b;">
+                    <span style="font-size:13px;font-weight:700;">Tổng khách phải trả:</span>
+                    <span id="cart-total" style="font-size:18px;font-weight:800;color:#34d399;">0 đ</span>
+                </div>
+                <button onclick="checkoutCart()" class="btn-emerald" style="margin-top:10px;">✔ Thanh Toán & Trừ Kho</button>
+            </div>
+
             <div style="margin-top:22px;padding-top:16px;border-top:1px solid #1e293b">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
                     <span style="font-size:13px;font-weight:700">🕒 Lịch sử bán hàng gần đây</span>
@@ -100,6 +115,7 @@
                 <div id="sales-history"></div>
             </div>
         </div>
+
 
         <div id="view-inventory" class="hidden">
             <div class="card">
@@ -269,14 +285,89 @@
             const v = prompt("Nhập số tiền mới cho " + label + ":", cur);
             if (v !== null && !isNaN(parseInt(v))) { if (type === 'capital') state.capitalJar = parseInt(v); else state.profitJar = parseInt(v); saveState(); }
         }
+                let cart = [];
         function sellProduct(id) {
             const p = state.products.find(x => x.id === id);
             if (!p || p.stock <= 0) return alert("Sản phẩm đã hết trong kho!");
-            p.stock -= 1; p.sold += 1; const profit = p.price - p.cost; state.capitalJar += p.cost; state.profitJar += profit;
-            const now = new Date();
-            state.sales.unshift({ id: Date.now(), halfKey: getHalfYearKey(now), date: now.toLocaleDateString('vi-VN'), time: now.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}), name: p.name, price: p.price, cost: p.cost, profit: profit, taxType: p.taxType || 'normal' });
-            saveState(); showToast("Đã bán " + p.name + " (+" + formatMoney(profit) + " lời)");
+            const existing = cart.find(c => c.id === id);
+            if (existing) {
+                if (existing.qty + 1 > p.stock) return alert("Kho chỉ còn " + p.stock + " sản phẩm!");
+                existing.qty += 1;
+            } else {
+                cart.push({ id: p.id, name: p.name, price: p.price, cost: p.cost, qty: 1, taxType: p.taxType || 'normal' });
+            }
+            renderCart();
         }
+        function changeCartQty(id, delta) {
+            const item = cart.find(c => c.id === id);
+            const p = state.products.find(x => x.id === id);
+            if (!item) return;
+            const newQty = item.qty + delta;
+            if (newQty <= 0) cart = cart.filter(c => c.id !== id);
+            else if (p && newQty > p.stock) return alert("Kho chỉ còn tối đa " + p.stock + " sản phẩm!");
+            else item.qty = newQty;
+            renderCart();
+        }
+        function setCartQtyManual(id) {
+            const item = cart.find(c => c.id === id);
+            const p = state.products.find(x => x.id === id);
+            if (!item) return;
+            const val = parseInt(prompt("Nhập số lượng khách mua cho " + item.name + " (Kho: " + p.stock + "):", item.qty));
+            if (!isNaN(val) && val > 0) {
+                if (val > p.stock) return alert("Kho chỉ còn tối đa " + p.stock + " sản phẩm!");
+                item.qty = val; renderCart();
+            }
+        }
+        function clearCart() { cart = []; renderCart(); }
+        function renderCart() {
+            const box = document.getElementById('cart-box');
+            if (cart.length === 0) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            let total = 0, totalQty = 0;
+            document.getElementById('cart-items').innerHTML = cart.map(c => {
+                const sub = c.price * c.qty;
+                total += sub; totalQty += c.qty;
+                return "<div style='display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;'>" +
+                    "<div style='display:flex;align-items:center;gap:6px;'>" +
+                        "<span style='color:#f8fafc;font-weight:600;'>" + c.name + "</span>" +
+                        "<span onclick='setCartQtyManual(" + c.id + ")' style='color:#60a5fa;font-weight:800;cursor:pointer;' title='Bấm để sửa số lượng'>x" + c.qty + "</span>" +
+                        "<button onclick='changeCartQty(" + c.id + ",-1)' style='background:#1e293b;color:#94a3b8;border:none;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;'>-</button>" +
+                        "<button onclick='changeCartQty(" + c.id + ",1)' style='background:#1e293b;color:#94a3b8;border:none;border-radius:4px;padding:1px 6px;font-size:11px;cursor:pointer;'>+</button>" +
+                    "</div>" +
+                    "<div style='font-weight:700;color:#fff;'>" + formatMoney(sub) + "</div>" +
+                "</div>";
+            }).join('');
+            document.getElementById('cart-title').innerText = "Đơn đang tính (" + totalQty + " món)";
+            document.getElementById('cart-total').innerText = formatMoney(total);
+        }
+        function checkoutCart() {
+            if (cart.length === 0) return;
+            const now = new Date();
+            let totalOrderCost = 0, totalOrderProfit = 0;
+            cart.forEach(item => {
+                const p = state.products.find(x => x.id === item.id);
+                if (p) { p.stock -= item.qty; p.sold += item.qty; }
+                const itemPrice = item.price * item.qty;
+                const itemCost = item.cost * item.qty;
+                const itemProfit = itemPrice - itemCost;
+                totalOrderCost += itemCost;
+                totalOrderProfit += itemProfit;
+                state.capitalJar += itemCost;
+                state.profitJar += itemProfit;
+                state.sales.unshift({
+                    id: Date.now() + Math.random(), halfKey: getHalfYearKey(now),
+                    date: now.toLocaleDateString('vi-VN'),
+                    time: now.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}),
+                    name: item.name + (item.qty > 1 ? " x" + item.qty : ""),
+                    price: itemPrice, cost: itemCost, profit: itemProfit, taxType: item.taxType
+                });
+            });
+            cart = [];
+            renderCart();
+            saveState();
+            alert("Thanh toán thành công!\n+ Hũ Vốn: " + formatMoney(totalOrderCost) + "\n+ Hũ Lời: " + formatMoney(totalOrderProfit));
+        }
+
         function withdrawProfit() {
             const v = prompt("Số dư Hũ Lời: " + formatMoney(state.profitJar) + ". Nhập số tiền rút:", state.profitJar), n = parseInt(v);
             if (n > 0 && n <= state.profitJar) { state.profitJar -= n; saveState(); showToast("Đã rút " + formatMoney(n)); }
