@@ -61,7 +61,11 @@
                     <div class="header-title">TẠP HÓA THÔNG MINH</div>
                     <div class="header-sub">Quét mã vạch • Tách Vốn/Lời • Thuế 6 tháng</div>
                 </div>
-                <button onclick="resetDemoData()" class="btn-reset">↻ Dữ liệu mẫu</button>
+                             <div style="display:flex; gap:6px;">
+                 <button onclick="clearAllData()" class="btn-reset" style="background:rgba(153,27,27,0.8); border-color:rgba(248,113,113,0.4);">🗑️ Xóa sạch</button>
+                 <button onclick="resetDemoData()" class="btn-reset">↻ Dữ liệu mẫu</button>
+             </div>
+
             </div>
             <div class="jars-grid">
                 <div onclick="editJar('capital')" class="jar-card">
@@ -272,6 +276,23 @@
 
         function saveState() { localStorage.setItem('taphoa_final_ok', JSON.stringify(state)); updateUI(); }
         function resetDemoData() { if(confirm("Khôi phục dữ liệu mẫu?")) { localStorage.removeItem('taphoa_final_ok'); location.reload(); } }
+             function clearAllData() {
+         if (confirm("Bạn có chắc chắn muốn XÓA SẠCH toàn bộ số liệu (đưa Hũ Vốn, Hũ Lời, Lịch sử và Sổ Thuế về 0 đ) để nhập dữ liệu thật từ đầu không?")) {
+             state.capitalJar = 0;
+             state.profitJar = 0;
+             state.sales = [];
+             if (confirm("Bạn có muốn xóa luôn cả 6 mặt hàng mẫu trong kho không?\n- OK = Xóa sạch kho hàng\n- Cancel = Giữ lại danh sách mặt hàng, chỉ đặt tồn kho & đã bán về 0")) {
+                 state.products = [];
+             } else {
+                 state.products.forEach(function(p) { p.stock = 0; p.sold = 0; });
+             }
+             cart = [];
+             renderCart();
+             saveState();
+             showToast("✔ Đã xóa trắng toàn bộ dữ liệu!");
+         }
+     }
+
         function formatMoney(n) { return Math.round(n).toLocaleString('vi-VN') + ' đ'; }
         function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2200); }
 
