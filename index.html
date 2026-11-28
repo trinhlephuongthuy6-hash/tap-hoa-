@@ -3,158 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tạp Hóa Thông Minh - Quản Lý Vốn, Kho, Mã Vạch & Thuế 6 Tháng</title>
-    <script src="https://tailwindcss.com"></script>
-    <link href="https://cloudflare.com" rel="stylesheet">
+    <title>Tạp Hóa Thông Minh</title>
     <script src="https://unpkg.com" type="text/javascript"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; }
-        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 700; }
-        #reader video { border-radius: 0.75rem; object-fit: cover; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #0b0f19; color: #f1f5f9; padding-bottom: 85px; }
+        .header { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); padding: 18px 16px 24px; border-bottom-left-radius: 26px; border-bottom-right-radius: 26px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+        .container { max-width: 460px; margin: 0 auto; }
+        .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .header-title { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; color: #fff; }
+        .header-sub { font-size: 12px; color: #dbeafe; margin-top: 2px; }
+        .btn-reset { background: rgba(30, 58, 138, 0.7); color: #fff; border: 1px solid rgba(147, 197, 253, 0.3); padding: 6px 12px; border-radius: 12px; font-size: 12px; cursor: pointer; }
+        .jars-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .jar-card { background: #131824; border: 1px solid #1e293b; border-radius: 16px; padding: 14px; cursor: pointer; transition: 0.2s; }
+        .jar-card:hover { border-color: #3b82f6; }
+        .jar-label { font-size: 11px; font-weight: 700; color: #94a3b8; display: flex; justify-content: space-between; }
+        .jar-amount { font-size: 20px; font-weight: 800; margin-top: 6px; }
+        .text-white { color: #fff; }
+        .text-green { color: #34d399; }
+        .jar-tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 6px; margin-top: 8px; }
+        .tag-amber { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); }
+        .tag-green { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
+
+        .main { max-width: 460px; margin: 18px auto 0; padding: 0 16px; }
+        .search-row { display: flex; gap: 8px; margin-bottom: 14px; }
+        .input-box { width: 100%; background: #131824; border: 1px solid #263147; color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 13px; outline: none; }
+        .input-box:focus { border-color: #3b82f6; }
+        .btn-scan { background: #2563eb; color: #fff; border: none; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+        .btn-scan:hover { background: #1d4ed8; }
+
+        .section-hint { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+        .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .prod-card { background: #131824; border: 1px solid #1e293b; border-radius: 14px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; min-height: 98px; transition: 0.15s; }
+        .prod-card:hover { border-color: #3b82f6; background: #172033; }
+        .prod-name { font-size: 12px; font-weight: 700; color: #f8fafc; line-height: 1.35; }
+        .prod-stock { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+        .prod-price { font-size: 13px; font-weight: 800; color: #60a5fa; margin-top: 8px; }
+        .badge-ttdb { display: inline-block; font-size: 9px; background: rgba(168, 85, 247, 0.2); color: #d8b4fe; padding: 2px 5px; border-radius: 4px; margin-bottom: 4px; font-weight: 700; }
+
+        .card { background: #131824; border: 1px solid #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+        .card-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .btn-primary { width: 100%; background: #2563eb; color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px; }
+        .btn-emerald { width: 100%; background: #059669; color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .btn-small { background: #1e293b; color: #60a5fa; border: 1px solid #334155; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+
+        .row-item { background: #0b0f19; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
+        .tax-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
+        .tax-highlight { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(59, 130, 246, 0.25); padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #93c5fd; margin: 8px 0; }
+        .banner-ok { background: rgba(6, 78, 59, 0.35); border: 1px solid rgba(16, 185, 129, 0.35); padding: 14px; border-radius: 14px; margin-bottom: 14px; }
+        .banner-warn { background: rgba(127, 29, 29, 0.35); border: 1px solid rgba(239, 68, 68, 0.35); padding: 14px; border-radius: 14px; margin-bottom: 14px; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #131824; border-top: 1px solid #1e293b; display: flex; justify-content: center; z-index: 40; }
+        .nav-inner { max-width: 460px; width: 100%; display: flex; }
+        .nav-btn { flex: 1; background: none; border: none; color: #64748b; padding: 10px 0; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .nav-btn.active { color: #3b82f6; font-weight: 800; }
+
+        .hidden { display: none !important; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-box { background: #131824; border: 1px solid #334155; border-radius: 18px; padding: 18px; width: 100%; max-width: 380px; }
+        .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; border: 1px solid #3b82f6; padding: 10px 18px; border-radius: 99px; font-size: 12px; font-weight: 600; z-index: 60; white-space: nowrap; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
     </style>
 </head>
-<body class="pb-20">
+<body>
 
-    <!-- Header -->
-    <header class="bg-blue-600 text-white p-4 shadow-md sticky top-0 z-20">
-        <div class="max-w-3xl mx-auto flex justify-between items-center">
-            <div>
-                <h1 class="text-xl font-bold"><i class="fas fa-store mr-2"></i>Tạp Hóa Thông Minh</h1>
-                <p class="text-xs text-blue-100">Quét mã vạch • Tách Vốn/Lời • Sổ Thuế 6 Tháng</p>
-            </div>
-            <button onclick="resetDemoData()" class="text-xs bg-blue-700 hover:bg-blue-800 px-3 py-1.5 rounded border border-blue-400">
-                <i class="fas fa-sync-alt mr-1"></i> Dữ liệu mẫu
-            </button>
-        </div>
-    </header>
-
-    <!-- Main Container -->
-    <main class="max-w-3xl mx-auto p-4">
-
-        <!-- 2 Hũ Tiền Cốt Lõi (Có nút chỉnh sửa số dư trực tiếp) -->
-        <div class="grid grid-cols-2 gap-3 mb-5">
-            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
-                <div class="text-xs font-semibold text-gray-500 uppercase flex items-center justify-between">
-                    <span>Hũ Tiền Vốn</span>
-                    <button onclick="editJar('capital')" title="Sửa số dư Hũ Vốn" class="text-amber-600 hover:text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
-                        <i class="fas fa-pen text-xs"></i> Sửa
-                    </button>
+    <div class="header">
+        <div class="container">
+            <div class="header-top">
+                <div>
+                    <div class="header-title">TẠP HÓA THÔNG MINH</div>
+                    <div class="header-sub">Quét mã vạch • Tách Vốn/Lời • Thuế 6 tháng</div>
                 </div>
-                <div id="jar-capital" class="text-xl sm:text-2xl font-bold text-gray-800 mt-1">0 đ</div>
-                <div class="text-[11px] text-amber-700 mt-1 bg-amber-50 px-2 py-0.5 rounded inline-block">Chỉ dùng nhập hàng</div>
+                <button onclick="resetDemoData()" class="btn-reset">↻ Dữ liệu mẫu</button>
             </div>
 
-            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-emerald-500">
-                <div class="text-xs font-semibold text-gray-500 uppercase flex items-center justify-between">
-                    <span>Hũ Tiền Lời</span>
-                    <button onclick="editJar('profit')" title="Sửa số dư Hũ Lời" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
-                        <i class="fas fa-pen text-xs"></i> Sửa
-                    </button>
+            <div class="jars-grid">
+                <div onclick="editJar('capital')" class="jar-card">
+                    <div class="jar-label"><span>HŨ TIỀN VỐN</span><span>✎</span></div>
+                    <div id="jar-capital" class="jar-amount text-white">0 đ</div>
+                    <div class="jar-tag tag-amber">Chỉ dùng nhập hàng</div>
                 </div>
-                <div id="jar-profit" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">0 đ</div>
-                <div class="text-[11px] text-emerald-700 mt-1 bg-emerald-50 px-2 py-0.5 rounded inline-block">Được phép chi tiêu</div>
-            </div>
-        </div>
-
-        <!-- Khung Camera Quét Mã Vạch -->
-        <div id="scanner-modal" class="hidden fixed inset-0 bg-black bg-opacity-80 z-50 flex flex-col items-center justify-center p-4">
-            <div class="bg-white rounded-2xl w-full max-w-md p-4 shadow-2xl">
-                <div class="flex justify-between items-center mb-3">
-                    <h3 id="scanner-title" class="font-bold text-gray-800 text-base">
-                        <i class="fas fa-barcode text-blue-600 mr-1"></i> Đưa mã vạch vào khung hình
-                    </h3>
-                    <button onclick="stopScanner()" class="text-gray-500 hover:text-red-600 text-xl font-bold px-2">&times;</button>
-                </div>
-                <div id="reader" class="w-full overflow-hidden rounded-xl bg-black"></div>
-                <p class="text-xs text-center text-gray-500 mt-3">Tự động nhận diện, kêu "Bíp" và trừ tồn kho.</p>
-                <button onclick="stopScanner()" class="mt-3 w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2.5 rounded-xl">
-                    Đóng Camera
-                </button>
-            </div>
-        </div>
-
-        <!-- Modal Chỉnh Sửa Sản Phẩm -->
-        <div id="edit-product-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl">
-                <h3 class="font-bold text-gray-800 text-lg mb-3"><i class="fas fa-edit text-blue-600 mr-1"></i> Sửa Thông Tin Mặt Hàng</h3>
-                <input type="hidden" id="edit-prod-id">
-                <div class="space-y-3 text-sm">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-1">Mã vạch:</label>
-                        <input type="text" id="edit-prod-barcode" class="w-full p-2.5 border rounded-lg">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-1">Tên hàng:</label>
-                        <input type="text" id="edit-prod-name" class="w-full p-2.5 border rounded-lg">
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-1">Tồn kho:</label>
-                            <input type="number" id="edit-prod-stock" class="w-full p-2.5 border rounded-lg">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-1">Giá vốn:</label>
-                            <input type="number" id="edit-prod-cost" class="w-full p-2.5 border rounded-lg">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-1">Giá bán:</label>
-                            <input type="number" id="edit-prod-price" class="w-full p-2.5 border rounded-lg">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-1">Phân loại thuế:</label>
-                        <select id="edit-prod-tax" class="w-full p-2.5 border rounded-lg bg-white">
-                            <option value="normal">Hàng tạp hóa thông thường (GTGT + TNCN)</option>
-                            <option value="special">Rượu, Bia, Thuốc lá (Thêm Thuế Tiêu thụ đặc biệt)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="flex gap-2 mt-5">
-                    <button onclick="closeEditModal()" class="flex-1 bg-gray-200 text-gray-800 font-semibold py-2.5 rounded-xl">Hủy</button>
-                    <button onclick="saveEditedProduct()" class="flex-1 bg-blue-600 text-white font-bold py-2.5 rounded-xl">Lưu Thay Đổi</button>
+                <div onclick="editJar('profit')" class="jar-card">
+                    <div class="jar-label"><span>HŨ TIỀN LỜI</span><span>✎</span></div>
+                    <div id="jar-profit" class="jar-amount text-green">0 đ</div>
+                    <div class="jar-tag tag-green">Được phép chi tiêu</div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Tab Navigation -->
-        <div class="bg-white rounded-t-xl shadow-sm flex border-b text-sm sm:text-base">
-            <button onclick="switchTab('pos')" id="tab-pos" class="flex-1 py-3 text-center tab-active">
-                <i class="fas fa-cash-register block sm:inline mb-1 sm:mb-0 sm:mr-1"></i> Bán Hàng
-            </button>
-            <button onclick="switchTab('inventory')" id="tab-inventory" class="flex-1 py-3 text-center text-gray-500">
-                <i class="fas fa-boxes block sm:inline mb-1 sm:mb-0 sm:mr-1"></i> Kho & Gợi Ý
-            </button>
-            <button onclick="switchTab('tax')" id="tab-tax" class="flex-1 py-3 text-center text-gray-500">
-                <i class="fas fa-file-invoice-dollar block sm:inline mb-1 sm:mb-0 sm:mr-1"></i> Sổ Thuế 6 Tháng
-            </button>
-        </div>
-
-        <!-- TAB 1: BÁN HÀNG (POS) -->
-        <div id="view-pos" class="bg-white p-4 rounded-b-xl shadow-sm">
-            <div class="flex gap-2 mb-4">
-                <input type="text" id="search-product" onkeyup="renderPOS()" placeholder="🔍 Tìm tên hàng hoặc nhập mã vạch..." 
-                    class="flex-1 p-3 border border-gray-300 rounded-xl focus:outline-none focus:border-blue-500 text-base">
-                <button onclick="startScanner('sell')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-xl font-bold flex items-center shadow-sm whitespace-nowrap">
-                    <i class="fas fa-qrcode text-xl sm:mr-2"></i>
-                    <span class="hidden sm:inline">Quét Mã Bán</span>
-                </button>
+    <div class="main">
+        <!-- TAB 1: BÁN HÀNG -->
+        <div id="view-pos">
+            <div class="search-row">
+                <input type="text" id="search-product" onkeyup="renderPOS()" placeholder="🔍 Tìm tên hàng hoặc nhập mã..." class="input-box">
+                <button onclick="startScanner('sell')" class="btn-scan">||||| Quét Mã Bán</button>
             </div>
 
-            <h3 class="text-sm font-semibold text-gray-500 mb-3">Bấm vào sản phẩm hoặc quét mã vạch để bán:</h3>
-            <div id="pos-product-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            <div class="section-hint">Bấm vào sản phẩm hoặc quét mã vạch để bán:</div>
+            <div id="pos-product-list" class="product-grid"></div>
 
-            <!-- Lịch sử bán gần đây -->
-            <div class="mt-8 pt-4 border-t">
-                <div class="flex justify-between items-center mb-3">
-                    <h3 class="font-bold text-gray-700">Lịch sử bán hàng gần đây</h3>
-                    <button onclick="withdrawProfit()" class="text-xs bg-emerald-100 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg hover:bg-emerald-200">
-                        <i class="fas fa-hand-holding-usd mr-1"></i> Rút tiền lời tiêu
-                    </button>
+            <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #1e293b;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span style="font-size:13px; font-weight:700;">🕒 Lịch sử bán hàng gần đây</span>
+                    <button onclick="withdrawProfit()" class="btn-small" style="color:#34d399; border-color:rgba(16,185,129,0.3);">Rút tiền lời tiêu</button>
                 </div>
-                <div id="sales-history" class="space-y-2 max-h-60 overflow-y-auto text-sm"></div>
+                <div id="sales-history"></div>
             </div>
         </div>
 
-        <!-- TAB 2: KHO HÀNG & GỢI Ý NHẬP HÀNG -->
-        <div id="view-inventory" class="bg-white p-4 rounded-b-xl shadow-sm hidden">
-            <div class="bg-blue-50 p-4 rounded-xl mb-6 border border-blue-100">
+        <!-- TAB 2: KHO & GỢI Ý -->
+        <div id="view-inventory" class="hidden">
+            <div class="card">
+                <div class="card-title"><span>+ Thêm mặt hàng mới vào kho</span></div>
+                <div class="search-row" style="margin-bottom:8px;">
+                    <input type="text" id="new-barcode" placeholder="Mã vạch (Bấm cạnh để quét)" class="input-box">
+                    <button onclick="startScanner('add')" class="btn-small" style="white-space:nowrap; color:#fff;">||||| Quét mã</button>
+                </div>
+                <div class="grid-2">
+                    <input type="text" id="new-name" placeholder="Tên hàng (VD: Bia Tiger)" class="input-box">
+                    <input type="number" id="new-stock" placeholder="Số lượng nhập (VD: 50)" class="input-box">
