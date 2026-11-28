@@ -7,9 +7,9 @@
     <script src="https://unpkg.com" type="text/javascript"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: #0b0f19; color: #f1f5f9; padding-bottom: 85px; }
+        body { background-color: #0b0f19; color: #f1f5f9; padding-bottom: 90px; }
         .header { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); padding: 18px 16px 24px; border-bottom-left-radius: 26px; border-bottom-right-radius: 26px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-        .container { max-width: 460px; margin: 0 auto; }
+        .container { max-width: 480px; margin: 0 auto; }
         .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
         .header-title { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; color: #fff; }
         .header-sub { font-size: 12px; color: #dbeafe; margin-top: 2px; }
@@ -25,16 +25,19 @@
         .tag-amber { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); }
         .tag-green { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
 
-        .main { max-width: 460px; margin: 18px auto 0; padding: 0 16px; }
+        .main { max-width: 480px; margin: 16px auto 0; padding: 0 16px; }
+        .top-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #131824; padding: 6px; border-radius: 14px; border: 1px solid #1e293b; margin-bottom: 16px; }
+        .top-tab-btn { background: none; border: none; color: #94a3b8; padding: 10px 6px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .top-tab-btn.active { background: #2563eb; color: #fff; }
+
         .search-row { display: flex; gap: 8px; margin-bottom: 14px; }
         .input-box { width: 100%; background: #131824; border: 1px solid #263147; color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 13px; outline: none; }
         .input-box:focus { border-color: #3b82f6; }
         .btn-scan { background: #2563eb; color: #fff; border: none; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
-        .btn-scan:hover { background: #1d4ed8; }
 
         .section-hint { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
         .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .prod-card { background: #131824; border: 1px solid #1e293b; border-radius: 14px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; min-height: 98px; transition: 0.15s; }
+        .prod-card { background: #131824; border: 1px solid #1e293b; border-radius: 14px; padding: 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; min-height: 98px; }
         .prod-card:hover { border-color: #3b82f6; background: #172033; }
         .prod-name { font-size: 12px; font-weight: 700; color: #f8fafc; line-height: 1.35; }
         .prod-stock { font-size: 11px; color: #94a3b8; margin-top: 4px; }
@@ -46,7 +49,7 @@
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
         .btn-primary { width: 100%; background: #2563eb; color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px; }
         .btn-emerald { width: 100%; background: #059669; color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
-        .btn-small { background: #1e293b; color: #60a5fa; border: 1px solid #334155; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .btn-small { background: #1e293b; color: #60a5fa; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
 
         .row-item { background: #0b0f19; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
         .tax-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
@@ -54,15 +57,10 @@
         .banner-ok { background: rgba(6, 78, 59, 0.35); border: 1px solid rgba(16, 185, 129, 0.35); padding: 14px; border-radius: 14px; margin-bottom: 14px; }
         .banner-warn { background: rgba(127, 29, 29, 0.35); border: 1px solid rgba(239, 68, 68, 0.35); padding: 14px; border-radius: 14px; margin-bottom: 14px; }
 
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #131824; border-top: 1px solid #1e293b; display: flex; justify-content: center; z-index: 40; }
-        .nav-inner { max-width: 460px; width: 100%; display: flex; }
-        .nav-btn { flex: 1; background: none; border: none; color: #64748b; padding: 10px 0; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-        .nav-btn.active { color: #3b82f6; font-weight: 800; }
-
         .hidden { display: none !important; }
         .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
         .modal-box { background: #131824; border: 1px solid #334155; border-radius: 18px; padding: 18px; width: 100%; max-width: 380px; }
-        .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; border: 1px solid #3b82f6; padding: 10px 18px; border-radius: 99px; font-size: 12px; font-weight: 600; z-index: 60; white-space: nowrap; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+        .toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; border: 1px solid #3b82f6; padding: 10px 18px; border-radius: 99px; font-size: 12px; font-weight: 600; z-index: 60; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -80,12 +78,12 @@
             <div class="jars-grid">
                 <div onclick="editJar('capital')" class="jar-card">
                     <div class="jar-label"><span>HŨ TIỀN VỐN</span><span>✎</span></div>
-                    <div id="jar-capital" class="jar-amount text-white">0 đ</div>
+                    <div id="jar-capital" class="jar-amount text-white">2.500.000 đ</div>
                     <div class="jar-tag tag-amber">Chỉ dùng nhập hàng</div>
                 </div>
                 <div onclick="editJar('profit')" class="jar-card">
                     <div class="jar-label"><span>HŨ TIỀN LỜI</span><span>✎</span></div>
-                    <div id="jar-profit" class="jar-amount text-green">0 đ</div>
+                    <div id="jar-profit" class="jar-amount text-green">450.000 đ</div>
                     <div class="jar-tag tag-green">Được phép chi tiêu</div>
                 </div>
             </div>
@@ -93,16 +91,20 @@
     </div>
 
     <div class="main">
+        <div class="top-tabs">
+            <button onclick="switchTab('pos')" id="tab-pos" class="top-tab-btn active">🛒 Bán Hàng</button>
+            <button onclick="switchTab('inventory')" id="tab-inventory" class="top-tab-btn">📦 Kho & Gợi Ý</button>
+            <button onclick="switchTab('tax')" id="tab-tax" class="top-tab-btn">📄 Thuế 6 Tháng</button>
+        </div>
+
         <!-- TAB 1: BÁN HÀNG -->
         <div id="view-pos">
             <div class="search-row">
                 <input type="text" id="search-product" onkeyup="renderPOS()" placeholder="🔍 Tìm tên hàng hoặc nhập mã..." class="input-box">
                 <button onclick="startScanner('sell')" class="btn-scan">||||| Quét Mã Bán</button>
             </div>
-
             <div class="section-hint">Bấm vào sản phẩm hoặc quét mã vạch để bán:</div>
             <div id="pos-product-list" class="product-grid"></div>
-
             <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #1e293b;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                     <span style="font-size:13px; font-weight:700;">🕒 Lịch sử bán hàng gần đây</span>
@@ -121,5 +123,311 @@
                     <button onclick="startScanner('add')" class="btn-small" style="white-space:nowrap; color:#fff;">||||| Quét mã</button>
                 </div>
                 <div class="grid-2">
-                    <input type="text" id="new-name" placeholder="Tên hàng (VD: Bia Tiger)" class="input-box">
-                    <input type="number" id="new-stock" placeholder="Số lượng nhập (VD: 50)" class="input-box">
+```html
+        <!-- TAB 3: SỔ THUẾ 6 THÁNG -->
+        <div id="view-tax" class="hidden">
+            <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="font-size:12px; font-weight:700;">📅 Kỳ kê khai:</span>
+                <select id="tax-half-picker" onchange="renderTax()" class="input-box" style="width:auto; font-weight:700;"></select>
+            </div>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom:0;">
+                    <span style="color:#fbbf24; font-size:12px;">⚙️ Tùy chỉnh % thuế & Định mức</span>
+                    <button onclick="document.getElementById('tax-cfg-box').classList.toggle('hidden')" class="btn-small">Mở / Đóng</button>
+                </div>
+                <div id="tax-cfg-box" class="hidden" style="margin-top:12px;">
+                    <div class="grid-2">
+                        <div>
+                            <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">Thuế GTGT (%):</div>
+                            <input type="number" step="0.1" id="cfg-vat" onchange="updateTaxConfig()" class="input-box">
+                        </div>
+                        <div>
+                            <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">Thuế TNCN (%):</div>
+                            <input type="number" step="0.1" id="cfg-pit" onchange="updateTaxConfig()" class="input-box">
+                        </div>
+                        <div>
+                            <div style="font-size:11px; color:#d8b4fe; margin-bottom:4px;">Thuế TTĐB Rượu/Bia (%):</div>
+                            <input type="number" step="0.5" id="cfg-sct" onchange="updateTaxConfig()" class="input-box">
+                        </div>
+                        <div>
+                            <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">Ngưỡng miễn 6T (Triệu):</div>
+                            <input type="number" step="10" id="cfg-threshold" onchange="updateTaxConfig()" class="input-box">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tax-status-banner" class="banner-ok">
+                <div id="tax-status-title" style="font-size:13px; font-weight:700; color:#34d399;">✔ Kỳ này chưa phải nộp thuế</div>
+                <div id="tax-status-desc" style="font-size:12px; color:#cbd5e1; margin-top:4px;">Doanh thu bình quân 6 tháng chưa vượt ngưỡng miễn thuế.</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span id="tax-report-title">Báo cáo thuế 6 tháng</span>
+                    <button onclick="addManualSaleRecord()" class="btn-small">+ Thêm doanh thu</button>
+                </div>
+                <div class="tax-row"><span style="color:#94a3b8;">Doanh thu hàng tạp hóa thường</span><span id="tax-rev-normal" style="font-weight:700;">0 đ</span></div>
+                <div class="tax-row"><span style="color:#d8b4fe;">Doanh thu Rượu, Bia, Thuốc lá (TTĐB)</span><span id="tax-rev-special" style="font-weight:700; color:#d8b4fe;">0 đ</span></div>
+                <div class="tax-row"><span style="font-weight:700;">Tổng doanh thu 6 tháng</span><span id="tax-revenue" style="font-weight:800; font-size:14px;">0 đ</span></div>
+                <div class="tax-highlight"><span>Bình quân / tháng (chia 6)</span><span id="tax-avg-month">0 đ / tháng</span></div>
+                <div class="tax-row"><span style="color:#94a3b8;">1. Thuế GTGT (<span id="lbl-vat">1</span>%)</span><span id="tax-vat" style="font-weight:700;">0 đ</span></div>
+                <div class="tax-row"><span style="color:#94a3b8;">2. Thuế TNCN (<span id="lbl-pit">0.5</span>%)</span><span id="tax-pit" style="font-weight:700;">0 đ</span></div>
+                <div class="tax-row"><span style="color:#d8b4fe;">3. Thuế Tiêu thụ đặc biệt (<span id="lbl-sct">5</span>%)</span><span id="tax-sct" style="font-weight:700; color:#d8b4fe;">0 đ</span></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; margin-top:4px;">
+                    <span style="font-weight:700; font-size:14px;">Tổng thuế dự kiến 6 tháng</span>
+                    <span id="tax-amount" style="font-weight:800; font-size:18px; color:#f87171;">0 đ</span>
+                </div>
+                <div style="background:#0b0f19; border:1px solid #1e293b; border-radius:12px; padding:12px; margin-top:14px; font-size:12px;">
+                    <div style="font-weight:700; color:#34d399; margin-bottom:6px;">TỔNG HỢP CẢ NĂM (6T ĐẦU + 6T CUỐI)</div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#94a3b8;">Tổng doanh thu năm:</span><span id="tax-year-rev" style="font-weight:700;">0 đ</span></div>
+                    <div style="display:flex; justify-content:space-between;"><span style="color:#94a3b8;">Tổng thuế cả năm:</span><span id="tax-year-total" style="font-weight:700; color:#f87171;">0 đ</span></div>
+                </div>
+                <div style="margin-top:14px;">
+                    <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">Giao dịch trong kỳ (Bấm ✎ để sửa số liệu):</div>
+                    <div id="tax-period-sales"></div>
+                </div>
+            </div>
+
+            <button onclick="exportCSV()" class="btn-emerald">📥 Xuất Sổ Thuế Kỳ 6 Tháng (Excel / CSV)</button>
+        </div>
+    </div>
+
+    <div id="scanner-modal" class="modal hidden">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-weight:700; font-size:14px;">📷 Quét mã vạch sản phẩm</span>
+                <button onclick="stopScanner()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">&times;</button>
+            </div>
+            <div id="reader" style="width:100%; border-radius:12px; overflow:hidden; background:#000;"></div>
+            <button onclick="stopScanner()" class="btn-primary" style="background:#334155; margin-top:12px;">Đóng Camera</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden">Thông báo</div>
+
+    <script>
+        function getHalfYearKey(d = new Date()) { return `${d.getFullYear()}-${d.getMonth() < 6 ? 'H1' : 'H2'}`; }
+        function formatHalfLabel(k) {
+            const [y, h] = k.split('-');
+            return h === 'H1' ? `6 Tháng Đầu Năm ${y} (T01-T06)` : `6 Tháng Cuối Năm ${y} (T07-T12)`;
+        }
+        const curYear = new Date().getFullYear();
+        const curHalf = getHalfYearKey();
+        const picker = document.getElementById('tax-half-picker');
+        [`${curYear}-H1`, `${curYear}-H2`, `${curYear-1}-H2`].forEach(k => {
+            const o = document.createElement('option');
+            o.value = k; o.text = formatHalfLabel(k);
+            if (k === curHalf) o.selected = true;
+            picker.appendChild(o);
+        });
+
+        const defaultProducts = [
+            { id: 1, barcode: "8934563138165", name: "Mì Hảo Hảo Tôm Chua Cay", cost: 3500, price: 4500, stock: 5, sold: 85, daysInStock: 10, taxType: "normal" },
+            { id: 2, barcode: "8935049500544", name: "Nước ngọt Coca Cola 330ml", cost: 7500, price: 10000, stock: 4, sold: 60, daysInStock: 12, taxType: "normal" },
+            { id: 3, barcode: "8934822101234", name: "Bia Tiger Lon 330ml", cost: 14500, price: 18000, stock: 24, sold: 45, daysInStock: 8, taxType: "special" },
+            { id: 4, barcode: "8936017360211", name: "Nước mắm Nam Ngư 750ml", cost: 38000, price: 45000, stock: 15, sold: 18, daysInStock: 20, taxType: "normal" },
+            { id: 5, barcode: "8934680021012", name: "Bánh quy bơ Danisa (Hộp)", cost: 130000, price: 160000, stock: 6, sold: 1, daysInStock: 55, taxType: "normal" },
+            { id: 6, barcode: "8934747001122", name: "Thuốc lá 555 Gold", cost: 32000, price: 38000, stock: 20, sold: 25, daysInStock: 14, taxType: "special" }
+        ];
+
+        let state = JSON.parse(localStorage.getItem('taphoa_standalone_v2')) || {
+            capitalJar: 2500000, profitJar: 450000, products: defaultProducts, sales: [],
+            taxConfig: { vatRate: 1.0, pitRate: 0.5, sctRate: 5.0, threshold6M: 500 }
+        };
+
+        document.getElementById('cfg-vat').value = state.taxConfig.vatRate;
+        document.getElementById('cfg-pit').value = state.taxConfig.pitRate;
+        document.getElementById('cfg-sct').value = state.taxConfig.sctRate;
+        document.getElementById('cfg-threshold').value = state.taxConfig.threshold6M;
+
+        function saveState() { localStorage.setItem('taphoa_standalone_v2', JSON.stringify(state)); updateUI(); }
+        function resetDemoData() { if(confirm("Khôi phục dữ liệu mẫu?")) { localStorage.removeItem('taphoa_standalone_v2'); location.reload(); } }
+        function formatMoney(n) { return Math.round(n).toLocaleString('vi-VN') + ' đ'; }
+        function showToast(m) {
+            const t = document.getElementById('toast'); t.innerText = m; t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2200);
+        }
+
+        function switchTab(tab) {
+            ['pos', 'inventory', 'tax'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                document.getElementById('tab-' + t).classList.remove('active');
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).classList.add('active');
+            updateUI();
+        }
+
+        function editJar(type) {
+            const cur = type === 'capital' ? state.capitalJar : state.profitJar;
+const v = prompt(Nhập số tiền mới cho ${type === 'capital' ? 'Hũ Tiền Vốn' : 'Hũ Tiền Lời'}:, cur);
+if (v !== null && !isNaN(parseInt(v))) {
+if (type === 'capital') state.capitalJar = parseInt(v); else state.profitJar = parseInt(v);
+saveState();
+}
+}
+function sellProduct(id) {
+const p = state.products.find(x => x.id === id);
+if (!p || p.stock <= 0) return alert("Sản phẩm đã hết trong kho!");
+p.stock -= 1; p.sold += 1;
+const profit = p.price - p.cost;
+state.capitalJar += p.cost; state.profitJar += profit;
+const now = new Date();
+state.sales.unshift({
+id: Date.now(), halfKey: getHalfYearKey(now),
+date: now.toLocaleDateString('vi-VN'),
+time: now.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}),
+name: p.name, price: p.price, cost: p.cost, profit, taxType: p.taxType || 'normal'
+});
+saveState();
+showToast(Đã bán ${p.name} (+${formatMoney(profit)} lời));
+}
+function withdrawProfit() {
+const v = prompt(Số dư Hũ Lời: ${formatMoney(state.profitJar)}. Nhập số tiền rút:, state.profitJar);
+const n = parseInt(v);
+if (n > 0 && n <= state.profitJar) { state.profitJar -= n; saveState(); showToast(Đã rút ${formatMoney(n)}); }
+}
+function addProduct() {
+const barcode = document.getElementById('new-barcode').value.trim() || String(Date.now());
+const name = document.getElementById('new-name').value.trim();
+const stock = parseInt(document.getElementById('new-stock').value);
+const cost = parseInt(document.getElementById('new-cost').value);
+const price = parseInt(document.getElementById('new-price').value);
+const taxType = document.getElementById('new-tax-type').value;
+if (!name || isNaN(stock) || isNaN(cost) || isNaN(price)) return alert("Vui lòng nhập đủ thông tin!");
+state.products.unshift({ id: Date.now(), barcode, name, cost, price, stock, sold: 0, daysInStock: 1, taxType });
+['new-barcode','new-name','new-stock','new-cost','new-price'].forEach(i => document.getElementById(i).value = '');
+saveState(); showToast("Đã lưu vào kho!");
+}
+function editProductPrompt(id) {
+const p = state.products.find(x => x.id === id);
+if (!p) return;
+const newStock = parseInt(prompt(Tồn kho mới cho "${p.name}":, p.stock));
+const newCost = parseInt(prompt(Giá VỐN mới:, p.cost));
+const newPrice = parseInt(prompt(Giá BÁN mới:, p.price));
+if (!isNaN(newStock)) p.stock = newStock;
+if (!isNaN(newCost)) p.cost = newCost;
+if (!isNaN(newPrice)) p.price = newPrice;
+saveState(); showToast("Đã cập nhật sản phẩm!");
+}
+function renderPOS() {
+const kw = document.getElementById('search-product').value.toLowerCase();
+document.getElementById('pos-product-list').innerHTML = state.products
+.filter(p => p.name.toLowerCase().includes(kw) || p.barcode.includes(kw))
+.map(p => <div onclick="sellProduct(${p.id})" class="prod-card" style="${p.stock === 0 ? 'opacity:0.4' : ''}"> <div> ${p.taxType === 'special' ? '<div class="badge-ttdb">Thuế TTĐB</div>' : ''} <div class="prod-name">${p.name}</div> <div class="prod-stock">Kho: ${p.stock}</div> </div> <div class="prod-price">${formatMoney(p.price)}</div> </div>).join('');
+const hEl = document.getElementById('sales-history');
+hEl.innerHTML = state.sales.length === 0
+? <p style="text-align:center; color:#64748b; padding:16px; font-size:12px;">Chưa có giao dịch nào hôm nay.</p>
+: state.sales.slice(0, 10).map(s => <div class="row-item"> <div><span style="color:#64748b; margin-right:6px;">${s.time}</span><span style="font-weight:700;">${s.name}</span></div> <div style="text-align:right;"><div style="font-weight:700;">+${formatMoney(s.price)}</div><div style="font-size:10px; color:#34d399;">Lời: +${formatMoney(s.profit)}</div></div> </div>).join('');
+}
+function renderInventory() {
+const hot = state.products.filter(p => p.sold >= 30 || p.stock <= 6);
+const slow = state.products.filter(p => p.sold <= 3 && p.daysInStock >= 30);
+document.getElementById('hot-products-list').innerHTML = hot.map(p => <div onclick="editProductPrompt(${p.id})" class="row-item" style="cursor:pointer;"> <div><div style="font-weight:700;">${p.name}</div><div style="font-size:11px; color:#94a3b8;">Tồn ${p.stock} • Đã bán ${p.sold}</div></div> <div style="text-align:right;"><div style="font-size:10px; color:#f87171;">Gợi ý nhập</div><div style="font-size:14px; font-weight:800; color:#f87171;">${Math.max(20, 45 - p.stock)} cái</div></div> </div>).join('') || 'Không có mặt hàng sắp hết.';
+document.getElementById('slow-products-list').innerHTML = slow.map(p => <div onclick="editProductPrompt(${p.id})" class="row-item" style="cursor:pointer;"> <div><div style="font-weight:700;">${p.name}</div><div style="font-size:11px; color:#94a3b8;">Tồn ${p.stock} • Giá bán: ${formatMoney(p.price)}</div></div> <div style="text-align:right;"><div style="font-size:10px; color:#facc15;">Vốn đang ứ</div><div style="font-size:14px; font-weight:800; color:#facc15;">${formatMoney(p.stock * p.cost)}</div></div> </div>).join('') || 'Không có hàng tồn ế.';
+document.getElementById('all-products-list').innerHTML = state.products.map(p => <div class="row-item"> <div><span style="font-weight:700;">${p.name}</span>${p.taxType === 'special' ? '<span class="badge-ttdb" style="margin-left:4px;">TTĐB</span>' : ''}<div style="font-size:11px; color:#94a3b8;">Vốn: ${formatMoney(p.cost)} | Bán: ${formatMoney(p.price)} | Kho: ${p.stock}</div></div> <button onclick="editProductPrompt(${p.id})" class="btn-small">Sửa</button> </div>).join('');
+}
+function updateTaxConfig() {
+state.taxConfig.vatRate = parseFloat(document.getElementById('cfg-vat').value) || 0;
+state.taxConfig.pitRate = parseFloat(document.getElementById('cfg-pit').value) || 0;
+state.taxConfig.sctRate = parseFloat(document.getElementById('cfg-sct').value) || 0;
+state.taxConfig.threshold6M = parseFloat(document.getElementById('cfg-threshold').value) || 0;
+saveState();
+}
+function addManualSaleRecord() {
+const half = document.getElementById('tax-half-picker').value;
+const name = prompt("Tên khoản doanh thu:", "Doanh thu tổng hợp tạp hóa");
+if (!name) return;
+const price = parseInt(prompt("Tổng doanh thu (VNĐ):", "15000000"));
+if (isNaN(price)) return;
+const isSpec = confirm("Có phải Rượu, Bia, Thuốc lá (chịu Thuế Tiêu thụ đặc biệt) không?");
+state.sales.unshift({
+id: Date.now(), halfKey: half, date: new Date().toLocaleDateString('vi-VN'), time: "Nhập tay",
+name, price, cost: Math.round(price * 0.8), profit: Math.round(price * 0.2), taxType: isSpec ? 'special' : 'normal'
+});
+saveState();
+}
+function editSaleRecord(id) {
+const s = state.sales.find(x => x.id === id);
+if (!s) return;
+const p = parseInt(prompt(Sửa doanh thu "${s.name}":, s.price));
+if (!isNaN(p)) { s.price = p; s.profit = p - s.cost; saveState(); }
+}
+function calcTax(arr) {
+let revN = 0, revS = 0;
+arr.forEach(s => s.taxType === 'special' ? revS += s.price : revN += s.price);
+const totalRev = revN + revS;
+const thresh = state.taxConfig.threshold6M * 1000000;
+const vat = totalRev > thresh ? Math.round(totalRev * state.taxConfig.vatRate / 100) : 0;
+const pit = totalRev > thresh ? Math.round(totalRev * state.taxConfig.pitRate / 100) : 0;
+const sct = Math.round(revS * state.taxConfig.sctRate / 100);
+return { revN, revS, totalRev, vat, pit, sct, totalTax: vat + pit + sct };
+}
+function renderTax() {
+const half = document.getElementById('tax-half-picker').value;
+const year = half.split('-');
+document.getElementById('tax-report-title').innerText = Báo cáo ${formatHalfLabel(half)};
+document.getElementById('lbl-vat').innerText = state.taxConfig.vatRate;
+document.getElementById('lbl-pit').innerText = state.taxConfig.pitRate;
+document.getElementById('lbl-sct').innerText = state.taxConfig.sctRate;
+const halfSales = state.sales.filter(s => s.halfKey === half);
+const d = calcTax(halfSales);
+document.getElementById('tax-rev-normal').innerText = formatMoney(d.revN);
+document.getElementById('tax-rev-special').innerText = formatMoney(d.revS);
+document.getElementById('tax-revenue').innerText = formatMoney(d.totalRev);
+document.getElementById('tax-avg-month').innerText = ${formatMoney(d.totalRev / 6)} / tháng;
+document.getElementById('tax-vat').innerText = formatMoney(d.vat);
+document.getElementById('tax-pit').innerText = formatMoney(d.pit);
+document.getElementById('tax-sct').innerText = formatMoney(d.sct);
+document.getElementById('tax-amount').innerText = formatMoney(d.totalTax);
+const banner = document.getElementById('tax-status-banner');
+const title = document.getElementById('tax-status-title');
+const desc = document.getElementById('tax-status-desc');
+if (d.totalTax === 0) {
+banner.className = "banner-ok"; title.style.color = "#34d399";
+title.innerText = "✔ Kỳ này chưa phải nộp thuế";
+desc.innerText = Doanh thu 6 tháng chưa vượt ngưỡng ${state.taxConfig.threshold6M} triệu.;
+} else {
+banner.className = "banner-warn"; title.style.color = "#f87171";
+title.innerText = "⚠️ Kỳ này có phát sinh nghĩa vụ thuế";
+desc.innerText = "Đã tự động phân tách Thuế GTGT, TNCN và Thuế Tiêu thụ đặc biệt.";
+}
+const yData = calcTax(state.sales.filter(s => s.halfKey.startsWith(year)));
+document.getElementById('tax-year-rev').innerText = formatMoney(yData.totalRev);
+document.getElementById('tax-year-total').innerText = formatMoney(yData.totalTax);
+document.getElementById('tax-period-sales').innerHTML = halfSales.map(s => <div class="row-item"><span>${s.name} (${formatMoney(s.price)})</span><button onclick="editSaleRecord(${s.id})" class="btn-small">✎</button></div>).join('');
+}
+let scanner = null;
+function startScanner(mode) {
+document.getElementById('scanner-modal').classList.remove('hidden');
+scanner = new Html5Qrcode("reader");
+scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, (code) => {
+stopScanner();
+if (mode === 'add') { document.getElementById('new-barcode').value = code; showToast("Đã quét: " + code); }
+else {
+const p = state.products.find(x => x.barcode === code);
+if (p) sellProduct(p.id); else alert("Không tìm thấy mã: " + code);
+}
+}).catch(() => { alert("Không mở được camera (cần chạy trên HTTPS)"); stopScanner(); });
+}
+function stopScanner() {
+document.getElementById('scanner-modal').classList.add('hidden');
+if (scanner) scanner.stop().then(() => scanner.clear()).catch(() => {});
+}
+function exportCSV() {
+const half = document.getElementById('tax-half-picker').value;
+const arr = state.sales.filter(s => s.halfKey === half);
+if (!arr.length) return alert("Chưa có dữ liệu kỳ này!");
+let csv = "\uFEFFNgày,Tên hàng,Nhóm thuế,Doanh thu\n" + arr.map(s => ${s.date},"${s.name}",${s.taxType},${s.price}).join("\n");
+const a = document.createElement('a');
+a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+a.download = So_Thue_${half}.csv; a.click();
+}
+function updateUI() {
+document.getElementById('jar-capital').innerText = formatMoney(state.capitalJar);
+document.getElementById('jar-profit').innerText = formatMoney(state.profitJar);
+renderPOS(); renderInventory(); renderTax();
+}
+updateUI();
