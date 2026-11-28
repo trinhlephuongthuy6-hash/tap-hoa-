@@ -133,9 +133,22 @@
         </div>
 
         <div id="view-tax" class="hidden">
-            <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span style="font-size:12px;font-weight:700">📅 Kỳ kê khai:</span>
-                <select id="tax-half-picker" onchange="renderTax()" class="input-box" style="width:auto;font-weight:700"></select>
+                       <div class="card">
+                <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#93c5fd">📅 Chọn Chu Kỳ Kê Khai 6 Tháng (Chủ động)</div>
+                <div class="grid-2" style="margin-bottom:0">
+                    <div>
+                        <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Chọn Năm:</div>
+                        <select id="tax-year-picker" onchange="renderTax()" class="input-box" style="font-weight:700"></select>
+                    </div>
+                    <div>
+                        <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Chu kỳ 6 tháng:</div>
+                        <select id="tax-half-picker" onchange="renderTax()" class="input-box" style="font-weight:700">
+                            <option value="H1">6 Tháng Đầu Năm (T01 - T06)</option>
+                            <option value="H2">6 Tháng Cuối Năm (T07 - T12)</option>
+                            <option value="ROLLING">6 Tháng Gần Nhất (Lùi 6T)</option>
+                        </select>
+                    </div>
+                </div>
             </div>
             <div class="card">
                 <div class="card-title" style="margin-bottom:0">
@@ -200,8 +213,30 @@
     <script>
         function getHalfYearKey(d = new Date()) { return `${d.getFullYear()}-${d.getMonth() < 6 ? 'H1' : 'H2'}`; }
         function formatHalfLabel(k) { const [y, h] = k.split('-'); return h === 'H1' ? `6 Tháng Đầu Năm ${y} (T01-T06)` : `6 Tháng Cuối Năm ${y} (T07-T12)`; }
-        const curYear = new Date().getFullYear(), curHalf = getHalfYearKey(), picker = document.getElementById('tax-half-picker');
-        [`${curYear}-H1`, `${curYear}-H2`, `${curYear-1}-H2`].forEach(k => { const o = document.createElement('option'); o.value = k; o.text = formatHalfLabel(k); if (k === curHalf) o.selected = true; picker.appendChild(o); });
+        const curYear = new Date().getFullYear(), curHalf = getHalfYearKey();
+        const yearPicker = document.getElementById('tax-year-picker');
+        [curYear + 1, curYear, curYear - 1, curYear - 2].forEach(function(y) {
+            const o = document.createElement('option');
+            o.value = y; o.text = "Năm " + y;
+            if (y === curYear) o.selected = true;
+            yearPicker.appendChild(o);
+        });
+        document.getElementById('tax-half-picker').value = new Date().getMonth() < 6 ? 'H1' : 'H2';
+
+        function isSaleInPeriod(s, y, m) {
+            if (m === 'ROLLING') {
+                const now = new Date();
+                const start6M = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+                const p = s.date.split('/');
+                if (p.length === 3) {
+                    const d = new Date(p[2], p[1] - 1, p[0]);
+                    return d >= start6M && d <= now;
+                }
+                return true;
+            }
+            return s.halfKey === (y + "-" + m);
+        }
+
 
         const defaultProducts = [
             { id: 1, barcode: "8934563138165", name: "Mì Hảo Hảo Tôm Chua Cay", cost: 3500, price: 4500, stock: 5, sold: 85, daysInStock: 10, taxType: "normal" },
@@ -288,30 +323,42 @@
             ['vat','pit','sct'].forEach(k => state.taxConfig[k + 'Rate'] = parseFloat(document.getElementById('cfg-' + k).value) || 0);
             state.taxConfig.threshold6M = parseFloat(document.getElementById('cfg-threshold').value) || 0; saveState();
         }
-        function addManualSaleRecord() {
-            const half = document.getElementById('tax-half-picker').value, name = prompt("Tên khoản doanh thu:", "Doanh thu tổng hợp tạp hóa"); if (!name) return;
-            const price = parseInt(prompt("Tổng doanh thu (VNĐ):", "15000000")); if (isNaN(price)) return;
-            const isSpec = confirm("Có phải Rượu, Bia, Thuốc lá (chịu Thuế Tiêu thụ đặc biệt) không?");
-            state.sales.unshift({ id: Date.now(), halfKey: half, date: new Date().toLocaleDateString('vi-VN'), time: "Nhập tay", name: name, price: price, cost: Math.round(price * 0.8), profit: Math.round(price * 0.2), taxType: isSpec ? 'special' : 'normal' });
+               function addManualSaleRecord() {
+            var y = document.getElementById('tax-year-picker').value;
+            var m = document.getElementById('tax-half-picker').value;
+            var half = (m === 'ROLLING') ? curHalf : (y + "-" + m);
+            var name = prompt("Tên khoản doanh thu:", "Doanh thu tổng hợp tạp hóa"); if (!name) return;
+            var price = parseInt(prompt("Tổng doanh thu (VNĐ):", "15000000")); if (isNaN(price)) return;
+            var isSpec = confirm("Có phải Rượu, Bia, Thuốc lá (chịu Thuế Tiêu thụ đặc biệt) không?");
+            state.sales.unshift({ id: Date.now(), halfKey: half, date: new Date().toLocaleDateString("vi-VN"), time: "Nhập tay", name: name, price: price, cost: Math.round(price * 0.8), profit: Math.round(price * 0.2), taxType: isSpec ? "special" : "normal" });
             saveState();
         }
         function editSaleRecord(id) {
-            const s = state.sales.find(x => x.id === id); if (!s) return;
-            const p = parseInt(prompt("Sửa doanh thu " + s.name + ":", s.price)); if (!isNaN(p)) { s.price = p; s.profit = p - s.cost; saveState(); }
+            var s = state.sales.find(function(x) { return x.id === id; }); if (!s) return;
+            var p = parseInt(prompt("Sửa doanh thu " + s.name + ":", s.price)); if (!isNaN(p)) { s.price = p; s.profit = p - s.cost; saveState(); }
         }
         function calcTax(arr) {
-            let revN = 0, revS = 0; arr.forEach(s => { if (s.taxType === 'special') revS += s.price; else revN += s.price; });
-            const totalRev = revN + revS, thresh = state.taxConfig.threshold6M * 1000000;
-            const vat = totalRev > thresh ? Math.round(totalRev * state.taxConfig.vatRate / 100) : 0;
-            const pit = totalRev > thresh ? Math.round(totalRev * state.taxConfig.pitRate / 100) : 0;
-            const sct = Math.round(revS * state.taxConfig.sctRate / 100);
+            var revN = 0, revS = 0; arr.forEach(function(s) { if (s.taxType === "special") revS += s.price; else revN += s.price; });
+            var totalRev = revN + revS, thresh = state.taxConfig.threshold6M * 1000000;
+            var vat = totalRev > thresh ? Math.round(totalRev * state.taxConfig.vatRate / 100) : 0;
+            var pit = totalRev > thresh ? Math.round(totalRev * state.taxConfig.pitRate / 100) : 0;
+            var sct = Math.round(revS * state.taxConfig.sctRate / 100);
             return { revN: revN, revS: revS, totalRev: totalRev, vat: vat, pit: pit, sct: sct, totalTax: vat + pit + sct };
         }
         function renderTax() {
-            const half = document.getElementById('tax-half-picker').value, year = half.split('-');
-            document.getElementById('tax-report-title').innerText = "Báo cáo " + formatHalfLabel(half);
-            ['vat','pit','sct'].forEach(k => document.getElementById('lbl-' + k).innerText = state.taxConfig[k + 'Rate']);
-            const halfSales = state.sales.filter(s => s.halfKey === half), d = calcTax(halfSales);
+            var year = document.getElementById('tax-year-picker').value;
+            var mode = document.getElementById('tax-half-picker').value;
+            var titles = {
+                'H1': '6 Tháng Đầu Năm ' + year + ' (T01-T06)',
+                'H2': '6 Tháng Cuối Năm ' + year + ' (T07-T12)',
+                'ROLLING': '6 Tháng Gần Nhất (Lũy kế tới hôm nay)'
+            };
+            document.getElementById('tax-report-title').innerText = "Báo cáo " + titles[mode];
+            ['vat','pit','sct'].forEach(function(k) { document.getElementById('lbl-' + k).innerText = state.taxConfig[k + 'Rate']; });
+
+            var halfSales = state.sales.filter(function(s) { return isSaleInPeriod(s, year, mode); });
+            var d = calcTax(halfSales);
+
             document.getElementById('tax-rev-normal').innerText = formatMoney(d.revN);
             document.getElementById('tax-rev-special').innerText = formatMoney(d.revS);
             document.getElementById('tax-revenue').innerText = formatMoney(d.totalRev);
@@ -320,13 +367,15 @@
             document.getElementById('tax-pit').innerText = formatMoney(d.pit);
             document.getElementById('tax-sct').innerText = formatMoney(d.sct);
             document.getElementById('tax-amount').innerText = formatMoney(d.totalTax);
-            const banner = document.getElementById('tax-status-banner'), title = document.getElementById('tax-status-title'), desc = document.getElementById('tax-status-desc');
+
+            var banner = document.getElementById('tax-status-banner'), title = document.getElementById('tax-status-title'), desc = document.getElementById('tax-status-desc');
             if (d.totalTax === 0) { banner.className = "banner-ok"; title.style.color = "#34d399"; title.innerText = "✔ Kỳ này chưa phải nộp thuế"; desc.innerText = "Doanh thu 6 tháng chưa vượt ngưỡng " + state.taxConfig.threshold6M + " triệu."; }
             else { banner.className = "banner-warn"; title.style.color = "#f87171"; title.innerText = "⚠️ Kỳ này có phát sinh nghĩa vụ thuế"; desc.innerText = "Đã tự động phân tách Thuế GTGT, TNCN và Thuế Tiêu thụ đặc biệt."; }
-            const yData = calcTax(state.sales.filter(s => s.halfKey.indexOf(year) === 0));
+
+            var yData = calcTax(state.sales.filter(function(s) { return s.halfKey.indexOf(year) === 0; }));
             document.getElementById('tax-year-rev').innerText = formatMoney(yData.totalRev);
             document.getElementById('tax-year-total').innerText = formatMoney(yData.totalTax);
-            document.getElementById('tax-period-sales').innerHTML = halfSales.map(s => "<div class='row-item'><span>" + s.name + " (" + formatMoney(s.price) + ")</span><button onclick='editSaleRecord(" + s.id + ")' class='btn-small'>✎</button></div>").join('');
+            document.getElementById('tax-period-sales').innerHTML = halfSales.map(function(s) { return "<div class='row-item'><span>" + s.name + " (" + formatMoney(s.price) + ")</span><button onclick='editSaleRecord(" + s.id + ")' class='btn-small'>✎</button></div>"; }).join('');
         }
                 let videoStream = null, scanTimer = null;
         function startScanner(mode) {
