@@ -229,3 +229,124 @@
             document.getElementById('view-' + tab).classList.remove('hidden'); document.getElementById('tab-' + tab).classList.add('active'); updateUI();
         }
         function editJar(type) {
+                        const cur = type === 'capital' ? state.capitalJar : state.profitJar;
+            const label = type === 'capital' ? 'Hũ Tiền Vốn' : 'Hũ Tiền Lời';
+            const v = prompt("Nhập số tiền mới cho " + label + ":", cur);
+            if (v !== null && !isNaN(parseInt(v))) { if (type === 'capital') state.capitalJar = parseInt(v); else state.profitJar = parseInt(v); saveState(); }
+        }
+        function sellProduct(id) {
+            const p = state.products.find(x => x.id === id);
+            if (!p || p.stock <= 0) return alert("Sản phẩm đã hết trong kho!");
+            p.stock -= 1; p.sold += 1; const profit = p.price - p.cost; state.capitalJar += p.cost; state.profitJar += profit;
+            const now = new Date();
+            state.sales.unshift({ id: Date.now(), halfKey: getHalfYearKey(now), date: now.toLocaleDateString('vi-VN'), time: now.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}), name: p.name, price: p.price, cost: p.cost, profit: profit, taxType: p.taxType || 'normal' });
+            saveState(); showToast("Đã bán " + p.name + " (+" + formatMoney(profit) + " lời)");
+        }
+        function withdrawProfit() {
+            const v = prompt("Số dư Hũ Lời: " + formatMoney(state.profitJar) + ". Nhập số tiền rút:", state.profitJar), n = parseInt(v);
+            if (n > 0 && n <= state.profitJar) { state.profitJar -= n; saveState(); showToast("Đã rút " + formatMoney(n)); }
+        }
+        function addProduct() {
+            const barcode = document.getElementById('new-barcode').value.trim() || String(Date.now()), name = document.getElementById('new-name').value.trim();
+            const stock = parseInt(document.getElementById('new-stock').value), cost = parseInt(document.getElementById('new-cost').value), price = parseInt(document.getElementById('new-price').value);
+            const taxType = document.getElementById('new-tax-type').value;
+            if (!name || isNaN(stock) || isNaN(cost) || isNaN(price)) return alert("Vui lòng nhập đủ thông tin!");
+            state.products.unshift({ id: Date.now(), barcode: barcode, name: name, cost: cost, price: price, stock: stock, sold: 0, daysInStock: 1, taxType: taxType });
+            ['new-barcode','new-name','new-stock','new-cost','new-price'].forEach(i => document.getElementById(i).value = '');
+            saveState(); showToast("Đã lưu vào kho!");
+        }
+        function editProductPrompt(id) {
+            const p = state.products.find(x => x.id === id); if (!p) return;
+            const s = parseInt(prompt("Tồn kho mới cho " + p.name + ":", p.stock)), c = parseInt(prompt("Giá VỐN mới:", p.cost)), pr = parseInt(prompt("Giá BÁN mới:", p.price));
+            if (!isNaN(s)) p.stock = s; if (!isNaN(c)) p.cost = c; if (!isNaN(pr)) p.price = pr;
+            saveState(); showToast("Đã cập nhật sản phẩm!");
+        }
+        function renderPOS() {
+            const kw = document.getElementById('search-product').value.toLowerCase();
+            document.getElementById('pos-product-list').innerHTML = state.products.filter(p => p.name.toLowerCase().includes(kw) || p.barcode.includes(kw)).map(p => {
+                const badge = p.taxType === 'special' ? "<div class='badge-ttdb'>Thuế TTĐB</div>" : "";
+                return "<div onclick='sellProduct(" + p.id + ")' class='prod-card' style='" + (p.stock === 0 ? "opacity:0.4" : "") + "'><div>" + badge + "<div class='prod-name'>" + p.name + "</div><div class='prod-stock'>Kho: " + p.stock + "</div></div><div class='prod-price'>" + formatMoney(p.price) + "</div></div>";
+            }).join('');
+            document.getElementById('sales-history').innerHTML = state.sales.length === 0 ? "<p style='text-align:center;color:#64748b;padding:16px;font-size:12px'>Chưa có giao dịch.</p>" : state.sales.slice(0, 10).map(s => {
+                return "<div class='row-item'><div><span style='color:#64748b;margin-right:6px'>" + s.time + "</span><span style='font-weight:700'>" + s.name + "</span></div><div style='text-align:right'><div style='font-weight:700'>+" + formatMoney(s.price) + "</div><div style='font-size:10px;color:#34d399'>Lời: +" + formatMoney(s.profit) + "</div></div></div>";
+            }).join('');
+        }
+        function renderInventory() {
+            const hot = state.products.filter(p => p.sold >= 30 || p.stock <= 6), slow = state.products.filter(p => p.sold <= 3 && p.daysInStock >= 30);
+            document.getElementById('hot-products-list').innerHTML = hot.map(p => {
+                return "<div onclick='editProductPrompt(" + p.id + ")' class='row-item' style='cursor:pointer'><div><div style='font-weight:700'>" + p.name + "</div><div style='font-size:11px;color:#94a3b8'>Tồn " + p.stock + " • Đã bán " + p.sold + "</div></div><div style='text-align:right'><div style='font-size:10px;color:#f87171'>Gợi ý nhập</div><div style='font-size:14px;font-weight:800;color:#f87171'>" + Math.max(20, 45 - p.stock) + " cái</div></div></div>";
+            }).join('');
+            document.getElementById('slow-products-list').innerHTML = slow.map(p => {
+                return "<div onclick='editProductPrompt(" + p.id + ")' class='row-item' style='cursor:pointer'><div><div style='font-weight:700'>" + p.name + "</div><div style='font-size:11px;color:#94a3b8'>Tồn " + p.stock + " • Giá: " + formatMoney(p.price) + "</div></div><div style='text-align:right'><div style='font-size:10px;color:#facc15'>Vốn đang ứ</div><div style='font-size:14px;font-weight:800;color:#facc15'>" + formatMoney(p.stock * p.cost) + "</div></div></div>";
+            }).join('');
+            document.getElementById('all-products-list').innerHTML = state.products.map(p => {
+                const b = p.taxType === 'special' ? "<span class='badge-ttdb' style='margin-left:4px'>TTĐB</span>" : "";
+                return "<div class='row-item'><div><span style='font-weight:700'>" + p.name + "</span>" + b + "<div style='font-size:11px;color:#94a3b8'>Vốn: " + formatMoney(p.cost) + " | Bán: " + formatMoney(p.price) + " | Kho: " + p.stock + "</div></div><button onclick='editProductPrompt(" + p.id + ")' class='btn-small'>Sửa</button></div>";
+            }).join('');
+        }
+        function updateTaxConfig() {
+            ['vat','pit','sct'].forEach(k => state.taxConfig[k + 'Rate'] = parseFloat(document.getElementById('cfg-' + k).value) || 0);
+            state.taxConfig.threshold6M = parseFloat(document.getElementById('cfg-threshold').value) || 0; saveState();
+        }
+        function addManualSaleRecord() {
+            const half = document.getElementById('tax-half-picker').value, name = prompt("Tên khoản doanh thu:", "Doanh thu tổng hợp tạp hóa"); if (!name) return;
+            const price = parseInt(prompt("Tổng doanh thu (VNĐ):", "15000000")); if (isNaN(price)) return;
+            const isSpec = confirm("Có phải Rượu, Bia, Thuốc lá (chịu Thuế Tiêu thụ đặc biệt) không?");
+            state.sales.unshift({ id: Date.now(), halfKey: half, date: new Date().toLocaleDateString('vi-VN'), time: "Nhập tay", name: name, price: price, cost: Math.round(price * 0.8), profit: Math.round(price * 0.2), taxType: isSpec ? 'special' : 'normal' });
+            saveState();
+        }
+        function editSaleRecord(id) {
+            const s = state.sales.find(x => x.id === id); if (!s) return;
+            const p = parseInt(prompt("Sửa doanh thu " + s.name + ":", s.price)); if (!isNaN(p)) { s.price = p; s.profit = p - s.cost; saveState(); }
+        }
+        function calcTax(arr) {
+            let revN = 0, revS = 0; arr.forEach(s => { if (s.taxType === 'special') revS += s.price; else revN += s.price; });
+            const totalRev = revN + revS, thresh = state.taxConfig.threshold6M * 1000000;
+            const vat = totalRev > thresh ? Math.round(totalRev * state.taxConfig.vatRate / 100) : 0;
+            const pit = totalRev > thresh ? Math.round(totalRev * state.taxConfig.pitRate / 100) : 0;
+            const sct = Math.round(revS * state.taxConfig.sctRate / 100);
+            return { revN: revN, revS: revS, totalRev: totalRev, vat: vat, pit: pit, sct: sct, totalTax: vat + pit + sct };
+        }
+        function renderTax() {
+            const half = document.getElementById('tax-half-picker').value, year = half.split('-');
+            document.getElementById('tax-report-title').innerText = "Báo cáo " + formatHalfLabel(half);
+            ['vat','pit','sct'].forEach(k => document.getElementById('lbl-' + k).innerText = state.taxConfig[k + 'Rate']);
+            const halfSales = state.sales.filter(s => s.halfKey === half), d = calcTax(halfSales);
+            document.getElementById('tax-rev-normal').innerText = formatMoney(d.revN);
+            document.getElementById('tax-rev-special').innerText = formatMoney(d.revS);
+            document.getElementById('tax-revenue').innerText = formatMoney(d.totalRev);
+            document.getElementById('tax-avg-month').innerText = formatMoney(d.totalRev / 6) + " / tháng";
+            document.getElementById('tax-vat').innerText = formatMoney(d.vat);
+            document.getElementById('tax-pit').innerText = formatMoney(d.pit);
+            document.getElementById('tax-sct').innerText = formatMoney(d.sct);
+            document.getElementById('tax-amount').innerText = formatMoney(d.totalTax);
+            const banner = document.getElementById('tax-status-banner'), title = document.getElementById('tax-status-title'), desc = document.getElementById('tax-status-desc');
+            if (d.totalTax === 0) { banner.className = "banner-ok"; title.style.color = "#34d399"; title.innerText = "✔ Kỳ này chưa phải nộp thuế"; desc.innerText = "Doanh thu 6 tháng chưa vượt ngưỡng " + state.taxConfig.threshold6M + " triệu."; }
+            else { banner.className = "banner-warn"; title.style.color = "#f87171"; title.innerText = "⚠️ Kỳ này có phát sinh nghĩa vụ thuế"; desc.innerText = "Đã tự động phân tách Thuế GTGT, TNCN và Thuế Tiêu thụ đặc biệt."; }
+            const yData = calcTax(state.sales.filter(s => s.halfKey.indexOf(year) === 0));
+            document.getElementById('tax-year-rev').innerText = formatMoney(yData.totalRev);
+            document.getElementById('tax-year-total').innerText = formatMoney(yData.totalTax);
+            document.getElementById('tax-period-sales').innerHTML = halfSales.map(s => "<div class='row-item'><span>" + s.name + " (" + formatMoney(s.price) + ")</span><button onclick='editSaleRecord(" + s.id + ")' class='btn-small'>✎</button></div>").join('');
+        }
+        let scanner = null;
+        function startScanner(mode) {
+            document.getElementById('scanner-modal').classList.remove('hidden'); scanner = new Html5Qrcode("reader");
+            scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, function(code) {
+                stopScanner();
+                if (mode === 'add') { document.getElementById('new-barcode').value = code; showToast("Đã quét: " + code); }
+                else { const p = state.products.find(x => x.barcode === code); if (p) sellProduct(p.id); else alert("Không tìm thấy mã: " + code); }
+            }).catch(function() { alert("Không mở được camera (cần chạy trên HTTPS)"); stopScanner(); });
+        }
+        function stopScanner() { document.getElementById('scanner-modal').classList.add('hidden'); if (scanner) scanner.stop().then(function() { scanner.clear(); }).catch(function() {}); }
+        function exportCSV() {
+            const half = document.getElementById('tax-half-picker').value, arr = state.sales.filter(s => s.halfKey === half);
+            if (!arr.length) return alert("Chưa có dữ liệu kỳ này!");
+            const csv = "\uFEFFNgày,Tên hàng,Nhóm thuế,Doanh thu\n" + arr.map(s => s.date + ",\"" + s.name + "\"," + s.taxType + "," + s.price).join("\n");
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = "So_Thue_" + half + ".csv"; a.click();
+        }
+        function updateUI() { document.getElementById('jar-capital').innerText = formatMoney(state.capitalJar); document.getElementById('jar-profit').innerText = formatMoney(state.profitJar); renderPOS(); renderInventory(); renderTax(); }
+        updateUI();
+    </script>
+</body>
+</html>
+
