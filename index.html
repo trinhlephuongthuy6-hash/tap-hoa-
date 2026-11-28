@@ -328,16 +328,58 @@
             document.getElementById('tax-year-total').innerText = formatMoney(yData.totalTax);
             document.getElementById('tax-period-sales').innerHTML = halfSales.map(s => "<div class='row-item'><span>" + s.name + " (" + formatMoney(s.price) + ")</span><button onclick='editSaleRecord(" + s.id + ")' class='btn-small'>✎</button></div>").join('');
         }
-        let scanner = null;
+                let videoStream = null, scanTimer = null;
         function startScanner(mode) {
-            document.getElementById('scanner-modal').classList.remove('hidden'); scanner = new Html5Qrcode("reader");
-            scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, function(code) {
-                stopScanner();
-                if (mode === 'add') { document.getElementById('new-barcode').value = code; showToast("Đã quét: " + code); }
-                else { const p = state.products.find(x => x.barcode === code); if (p) sellProduct(p.id); else alert("Không tìm thấy mã: " + code); }
-            }).catch(function() { alert("Không mở được camera (cần chạy trên HTTPS)"); stopScanner(); });
+            const modal = document.getElementById('scanner-modal');
+            const reader = document.getElementById('reader');
+            modal.classList.remove('hidden');
+            reader.innerHTML = '<video id="cam-video" autoplay playsinline style="width:100%;height:240px;object-fit:cover;display:block;background:#000"></video><div id="cam-msg" style="font-size:11px;color:#93c5fd;text-align:center;padding:8px">Đang khởi động camera...</div>';
+            const video = document.getElementById('cam-video');
+            const msg = document.getElementById('cam-msg');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                msg.innerText = "Trình duyệt chưa hỗ trợ camera trực tiếp.";
+                return;
+            }
+
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } })
+            .then(function(stream) {
+                videoStream = stream;
+                video.srcObject = stream;
+                msg.innerText = "Đưa mã vạch sản phẩm vào trước camera...";
+                if ('BarcodeDetector' in window) {
+                    const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code', 'upc_a'] });
+                    scanTimer = setInterval(function() {
+                        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                            detector.detect(video).then(function(codes) {
+                                if (codes.length > 0) {
+                                    const code = codes[0].rawValue;
+                                    stopScanner();
+                                    if (mode === 'add') { document.getElementById('new-barcode').value = code; showToast("Đã quét: " + code); }
+                                    else { const p = state.products.find(function(x) { return x.barcode === code; }); if (p) sellProduct(p.id); else alert("Không tìm thấy mã: " + code); }
+                                }
+                            }).catch(function() {});
+                        }
+                    }, 400);
+                } else {
+                    msg.innerText = "Camera đã bật! (Đưa mã vạch vào khung hình)";
+                }
+            })
+            .catch(function(err) {
+                reader.innerHTML = '<div style="padding:20px;text-align:center;color:#fbbf24;font-size:12px">⚠️ Thiết bị này chưa có Webcam hoặc trình duyệt đang chặn quyền Camera.<br><br><button onclick="simulateScan(\'' + mode + '\')" style="background:#2563eb;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer">Quét thử mẫu (Mì Hảo Hảo)</button></div>';
+            });
         }
-        function stopScanner() { document.getElementById('scanner-modal').classList.add('hidden'); if (scanner) scanner.stop().then(function() { scanner.clear(); }).catch(function() {}); }
+        function simulateScan(mode) {
+            stopScanner();
+            const sampleCode = "8934563138165";
+            if (mode === 'add') { document.getElementById('new-barcode').value = sampleCode; showToast("Đã nhận mã mẫu: " + sampleCode); }
+            else { const p = state.products.find(function(x) { return x.barcode === sampleCode; }); if (p) sellProduct(p.id); }
+        }
+        function stopScanner() {
+            document.getElementById('scanner-modal').classList.add('hidden');
+            if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+            if (videoStream) { videoStream.getTracks().forEach(function(t) { t.stop(); }); videoStream = null; }
+        }
         function exportCSV() {
             const half = document.getElementById('tax-half-picker').value, arr = state.sales.filter(s => s.halfKey === half);
             if (!arr.length) return alert("Chưa có dữ liệu kỳ này!");
