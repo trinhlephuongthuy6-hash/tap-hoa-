@@ -514,7 +514,7 @@
                 document.getElementById("debt-detail-modal").classList.add("hidden");
                 return;
             }
-            var displayName = records.customer;
+            var displayName = records[0].customer;
             var totalCustomerDebt = records.reduce(function(s, r) { return s + r.total; }, 0);
 
             document.getElementById("dd-customer-name").innerText = "👤 " + displayName;
@@ -561,7 +561,7 @@
         function settleAllCustomerDebt(customerKey) {
             var records = (state.debts || []).filter(function(d) { return d.customer.toLowerCase() === customerKey.toLowerCase(); });
             if (records.length === 0) return;
-            var displayName = records.customer;
+            var displayName = records[0].customer;
             var totalAll = records.reduce(function(s, r) { return s + r.total; }, 0);
             var totalCost = records.reduce(function(s, r) { return s + r.cost; }, 0);
             var totalProfit = records.reduce(function(s, r) { return s + r.profit; }, 0);
