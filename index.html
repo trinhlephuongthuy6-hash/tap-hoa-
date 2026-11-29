@@ -83,12 +83,13 @@
     </div>
 
     <div class="main">
-        <div class="top-tabs">
+                <div class="top-tabs" style="grid-template-columns: repeat(4, 1fr);">
             <button onclick="switchTab('pos')" id="tab-pos" class="top-tab-btn active">🛒 Bán Hàng</button>
-            <button onclick="switchTab('inventory')" id="tab-inventory" class="top-tab-btn">📦 Kho & Gợi Ý</button>
-            <button onclick="switchTab('tax')" id="tab-tax" class="top-tab-btn">📄 Thuế 6 Tháng</button>
+            <button onclick="switchTab('debt')" id="tab-debt" class="top-tab-btn">📒 Sổ Nợ</button>
+            <button onclick="switchTab('inventory')" id="tab-inventory" class="top-tab-btn">📦 Kho Hàng</button>
+            <button onclick="switchTab('tax')" id="tab-tax" class="top-tab-btn">📄 Thuế 6T</button>
         </div>
-
+        
                 <div id="view-pos">
             <div class="search-row">
                 <input type="text" id="search-product" onkeyup="renderPOS()" placeholder="🔍 Tìm tên hàng hoặc nhập mã..." class="input-box">
@@ -108,7 +109,15 @@
                     <span style="font-size:13px;font-weight:700;">Tổng khách phải trả:</span>
                     <span id="cart-total" style="font-size:18px;font-weight:800;color:#34d399;">0 đ</span>
                 </div>
-                <button onclick="checkoutCart()" class="btn-emerald" style="margin-top:10px;">✔ Thanh Toán & Trừ Kho</button>
+                                    <div style="display:flex; gap:6px;">
+                        <button onclick="recordDebtCart()" style="background:#d97706;color:#fff;border:none;padding:10px 12px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;">
+                            📝 Ghi nợ
+                        </button>
+                        <button onclick="checkoutCart()" style="background:#2563eb;color:#fff;border:none;padding:10px 14px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;">
+                            ✔ Thu tiền
+                        </button>
+                    </div>
+
             </div>
 
             <div style="margin-top:22px;padding-top:16px;border-top:1px solid #1e293b">
@@ -120,6 +129,20 @@
             </div>
         </div>
 
+        <div id="view-debt" class="hidden">
+            <div class="card" style="background:linear-gradient(135deg, #78350f 0%, #451a03 100%); border-color:#b45309;">
+                <div style="font-size:11px;font-weight:700;color:#fde68a;">TỔNG TIỀN KHÁCH ĐANG NỢ</div>
+                <div id="total-debt-amount" style="font-size:24px;font-weight:800;color:#fff;margin-top:4px;">0 đ</div>
+                <div style="font-size:11px;color:#fcd34d;margin-top:4px;">Tiền chỉ cộng vào Hũ Vốn & Hũ Lời khi khách thanh toán</div>
+            </div>
+
+            <div class="search-row">
+                <input type="text" id="search-debt" onkeyup="renderDebts()" placeholder="🔍 Tìm tên người nợ hoặc món hàng..." class="input-box">
+                <button onclick="addManualDebt()" class="btn-scan" style="background:#d97706;">+ Ghi nợ tay</button>
+            </div>
+
+            <div id="debt-list"></div>
+        </div>
 
         <div id="view-inventory" class="hidden">
                        <div class="card">
@@ -304,7 +327,7 @@
         function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2200); }
 
         function switchTab(tab) {
-            ['pos', 'inventory', 'tax'].forEach(t => { document.getElementById('view-' + t).classList.add('hidden'); document.getElementById('tab-' + t).classList.remove('active'); });
+            ['pos', 'debt', 'inventory', 'tax'].forEach(t => { document.getElementById('view-' + t).classList.add('hidden'); document.getElementById('tab-' + t).classList.remove('active'); });
             document.getElementById('view-' + tab).classList.remove('hidden'); document.getElementById('tab-' + tab).classList.add('active'); updateUI();
         }
         function editJar(type) {
@@ -418,6 +441,108 @@
             });
             cart = []; renderCart(); saveState();
             alert("Thanh toán thành công!\n+ Hũ Vốn: " + formatMoney(totalCost) + "\n+ Hũ Lời: " + formatMoney(totalProfit));
+        }
+        function recordDebtCart() {
+            if (cart.length === 0) return;
+            var debtor = prompt("Nhập TÊN người mua nợ (VD: Cô Ba, Anh Tuấn...):");
+            if (!debtor || !debtor.trim()) return;
+            var note = prompt("Ghi chú thêm (SĐT hoặc hẹn ngày trả - có thể bỏ trống):", "") || "";
+
+            var now = new Date();
+            var dateStr = now.toLocaleDateString("vi-VN") + " " + now.toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"});
+            var totalOrderPrice = 0, totalOrderCost = 0, totalOrderProfit = 0;
+            var itemNames = [], itemDetails = [];
+
+            cart.forEach(function(item) {
+                var p = state.products.find(function(x) { return x.id === item.id; });
+                var totalUnits = item.qty * item.deductPerItem;
+                if (p) { p.stock -= totalUnits; p.sold += totalUnits; }
+                var pTotal = item.price * item.qty, cTotal = item.cost * item.qty, prTotal = pTotal - cTotal;
+                totalOrderPrice += pTotal; totalOrderCost += cTotal; totalOrderProfit += prTotal;
+                itemNames.push(item.name + " (" + item.qty + " " + item.unitLabel + ")");
+                itemDetails.push({ name: item.name + " (" + item.qty + " " + item.unitLabel + ")", price: pTotal, cost: cTotal, profit: prTotal, taxType: item.taxType });
+            });
+
+            if (!state.debts) state.debts = [];
+            state.debts.unshift({
+                id: Date.now(),
+                customer: debtor.trim(),
+                note: note.trim(),
+                date: dateStr,
+                itemsText: itemNames.join(", "),
+                items: itemDetails,
+                total: totalOrderPrice,
+                cost: totalOrderCost,
+                profit: totalOrderProfit
+            });
+
+            cart = []; renderCart(); saveState();
+            alert("Đã ghi sổ nợ cho: " + debtor.trim() + "\nTổng tiền nợ: " + formatMoney(totalOrderPrice));
+        }
+
+        function addManualDebt() {
+            var debtor = prompt("Tên người nợ:"); if (!debtor) return;
+            var itemsText = prompt("Mua những gì:", "Đồ tạp hóa"); if (!itemsText) return;
+            var total = parseInt(prompt("Tổng số tiền nợ (VNĐ):", "50000")); if (isNaN(total) || total <= 0) return;
+            var now = new Date();
+            if (!state.debts) state.debts = [];
+            state.debts.unshift({
+                id: Date.now(), customer: debtor.trim(), note: "Ghi nợ thủ công",
+                date: now.toLocaleDateString("vi-VN"), itemsText: itemsText,
+                items: [{ name: itemsText, price: total, cost: Math.round(total * 0.8), profit: Math.round(total * 0.2), taxType: "normal" }],
+                total: total, cost: Math.round(total * 0.8), profit: Math.round(total * 0.2)
+            });
+            saveState(); showToast("Đã thêm khoản nợ mới!");
+        }
+
+        function settleDebt(id) {
+            var idx = (state.debts || []).findIndex(function(d) { return d.id === id; });
+            if (idx === -1) return;
+            var d = state.debts[idx];
+            if (!confirm("Xác nhận khách [" + d.customer + "] đã trả đủ " + formatMoney(d.total) + "?\nTiền sẽ được cộng vào Hũ Vốn & Hũ Lời.")) return;
+
+            state.capitalJar += d.cost;
+            state.profitJar += d.profit;
+            var now = new Date();
+            (d.items || []).forEach(function(it) {
+                state.sales.unshift({
+                    id: Date.now() + Math.random(), halfKey: getHalfYearKey(now),
+                    date: now.toLocaleDateString("vi-VN"), time: "Trả nợ (" + d.customer + ")",
+                    name: it.name, price: it.price, cost: it.cost, profit: it.profit, taxType: it.taxType || "normal"
+                });
+            });
+            state.debts.splice(idx, 1);
+            saveState();
+            alert("Đã tất toán nợ của " + d.customer + "!\n+ Hũ Vốn: " + formatMoney(d.cost) + "\n+ Hũ Lời: " + formatMoney(d.profit));
+        }
+
+        function renderDebts() {
+            if (!state.debts) state.debts = [];
+            var kw = (document.getElementById("search-debt") ? document.getElementById("search-debt").value : "").toLowerCase();
+            var totalAll = state.debts.reduce(function(sum, d) { return sum + d.total; }, 0);
+            if (document.getElementById("total-debt-amount")) document.getElementById("total-debt-amount").innerText = formatMoney(totalAll);
+
+            var filtered = state.debts.filter(function(d) {
+                return d.customer.toLowerCase().indexOf(kw) !== -1 || d.itemsText.toLowerCase().indexOf(kw) !== -1;
+            });
+
+            var listEl = document.getElementById("debt-list");
+            if (!listEl) return;
+            listEl.innerHTML = filtered.length === 0
+                ? "<p style='text-align:center;color:#64748b;padding:24px;font-size:12px'>Không có khoản nợ nào.</p>"
+                : filtered.map(function(d) {
+                    return "<div class='card' style='border-left:4px solid #f59e0b; padding:14px;'>" +
+                        "<div style='display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;'>" +
+                            "<div><span style='font-size:14px;font-weight:800;color:#fff;'>👤 " + d.customer + "</span>" +
+                            "<div style='font-size:11px;color:#94a3b8;margin-top:2px;'>📅 Ngày mua: " + d.date + (d.note ? " • " + d.note : "") + "</div></div>" +
+                            "<div style='font-size:15px;font-weight:800;color:#fbbf24;'>" + formatMoney(d.total) + "</div>" +
+                        "</div>" +
+                        "<div style='background:#0b0f19;padding:8px 10px;border-radius:8px;font-size:12px;color:#cbd5e1;margin:8px 0;'>" +
+                            "🛒 <b>Đã mua:</b> " + d.itemsText +
+                        "</div>" +
+                        "<button onclick='settleDebt(" + d.id + ")' class='btn-emerald' style='padding:9px;font-size:12px;'>✔ Khách Đã Trả Nợ (Tách vào 2 hũ)</button>" +
+                    "</div>";
+                }).join("");
         }
 
         function renderPOS() {
@@ -567,7 +692,7 @@
             const csv = "\uFEFFNgày,Tên hàng,Nhóm thuế,Doanh thu\n" + arr.map(s => s.date + ",\"" + s.name + "\"," + s.taxType + "," + s.price).join("\n");
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = "So_Thue_" + half + ".csv"; a.click();
         }
-        function updateUI() { document.getElementById('jar-capital').innerText = formatMoney(state.capitalJar); document.getElementById('jar-profit').innerText = formatMoney(state.profitJar); renderPOS(); renderInventory(); renderTax(); }
+        function updateUI() { document.getElementById('jar-capital').innerText = formatMoney(state.capitalJar); document.getElementById('jar-profit').innerText = formatMoney(state.profitJar); renderPOS(); renderDebts(); renderInventory(); renderTax(); }
         updateUI();
     </script>
 </body>
