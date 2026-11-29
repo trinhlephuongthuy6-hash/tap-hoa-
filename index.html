@@ -437,7 +437,7 @@
             }).join("");
         }
 
-        }
+        
         function renderInventory() {
             const hot = state.products.filter(p => p.sold >= 30 || p.stock <= 6), slow = state.products.filter(p => p.sold <= 3 && p.daysInStock >= 30);
             document.getElementById('hot-products-list').innerHTML = hot.map(p => {
