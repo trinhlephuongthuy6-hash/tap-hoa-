@@ -258,6 +258,23 @@
         </div>
     </div>
     <div id="toast" class="toast hidden">Thông báo</div>
+    <div id="debt-detail-modal" class="modal hidden">
+        <div class="modal-box" style="max-height: 85vh; overflow-y: auto;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #1e293b;margin-bottom:12px;">
+                <div>
+                    <div id="dd-customer-name" style="font-size:16px;font-weight:800;color:#fff;">👤 Tên khách</div>
+                    <div id="dd-customer-sub" style="font-size:11px;color:#fbbf24;margin-top:2px;">Tổng nợ: 0 đ</div>
+                </div>
+                <button onclick="document.getElementById('debt-detail-modal').classList.add('hidden')" style="background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer;">&times;</button>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Lịch sử các lần mua nợ:</div>
+            <div id="dd-history-list"></div>
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:8px;">
+                <button id="dd-settle-all-btn" class="btn-emerald">✔ Đã Trả Hết Toàn Bộ Nợ</button>
+                <button onclick="document.getElementById('debt-detail-modal').classList.add('hidden')" class="btn-primary" style="background:#334155;margin-top:0;">Đóng</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         function getHalfYearKey(d = new Date()) { return `${d.getFullYear()}-${d.getMonth() < 6 ? 'H1' : 'H2'}`; }
@@ -442,14 +459,15 @@
             cart = []; renderCart(); saveState();
             alert("Thanh toán thành công!\n+ Hũ Vốn: " + formatMoney(totalCost) + "\n+ Hũ Lời: " + formatMoney(totalProfit));
         }
-        function recordDebtCart() {
+                function recordDebtCart() {
             if (cart.length === 0) return;
             var debtor = prompt("Nhập TÊN người mua nợ (VD: Cô Ba, Anh Tuấn...):");
             if (!debtor || !debtor.trim()) return;
             var note = prompt("Ghi chú thêm (SĐT hoặc hẹn ngày trả - có thể bỏ trống):", "") || "";
 
             var now = new Date();
-            var dateStr = now.toLocaleDateString("vi-VN") + " " + now.toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"});
+            var dateStr = now.toLocaleDateString("vi-VN");
+            var timeStr = now.toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"});
             var totalOrderPrice = 0, totalOrderCost = 0, totalOrderProfit = 0;
             var itemNames = [], itemDetails = [];
 
@@ -465,41 +483,64 @@
 
             if (!state.debts) state.debts = [];
             state.debts.unshift({
-                id: Date.now(),
-                customer: debtor.trim(),
-                note: note.trim(),
-                date: dateStr,
-                itemsText: itemNames.join(", "),
-                items: itemDetails,
-                total: totalOrderPrice,
-                cost: totalOrderCost,
-                profit: totalOrderProfit
+                id: Date.now(), customer: debtor.trim(), note: note.trim(),
+                date: dateStr, time: timeStr, itemsText: itemNames.join(", "),
+                items: itemDetails, total: totalOrderPrice, cost: totalOrderCost, profit: totalOrderProfit
             });
 
             cart = []; renderCart(); saveState();
-            alert("Đã ghi sổ nợ cho: " + debtor.trim() + "\nTổng tiền nợ: " + formatMoney(totalOrderPrice));
+            alert("Đã ghi sổ nợ cho: " + debtor.trim() + "\nNgày: " + dateStr + "\nSố tiền: " + formatMoney(totalOrderPrice));
         }
 
         function addManualDebt() {
-            var debtor = prompt("Tên người nợ:"); if (!debtor) return;
-            var itemsText = prompt("Mua những gì:", "Đồ tạp hóa"); if (!itemsText) return;
+            var debtor = prompt("Tên người nợ (Trùng tên cũ sẽ tự gom chung sổ):"); if (!debtor) return;
+            var dateInput = prompt("Ngày tháng năm mua (Để trống = Hôm nay):", new Date().toLocaleDateString("vi-VN"));
+            var itemsText = prompt("Mua những gì (VD: Dầu ăn, nước mắm):", "Đồ tạp hóa"); if (!itemsText) return;
             var total = parseInt(prompt("Tổng số tiền nợ (VNĐ):", "50000")); if (isNaN(total) || total <= 0) return;
-            var now = new Date();
             if (!state.debts) state.debts = [];
             state.debts.unshift({
                 id: Date.now(), customer: debtor.trim(), note: "Ghi nợ thủ công",
-                date: now.toLocaleDateString("vi-VN"), itemsText: itemsText,
+                date: (dateInput && dateInput.trim()) ? dateInput.trim() : new Date().toLocaleDateString("vi-VN"),
+                time: "", itemsText: itemsText,
                 items: [{ name: itemsText, price: total, cost: Math.round(total * 0.8), profit: Math.round(total * 0.2), taxType: "normal" }],
                 total: total, cost: Math.round(total * 0.8), profit: Math.round(total * 0.2)
             });
-            saveState(); showToast("Đã thêm khoản nợ mới!");
+            saveState(); showToast("Đã thêm vào sổ của " + debtor.trim() + "!");
         }
 
-        function settleDebt(id) {
+        function openCustomerDebtDetail(customerKey) {
+            var records = (state.debts || []).filter(function(d) { return d.customer.toLowerCase() === customerKey.toLowerCase(); });
+            if (records.length === 0) {
+                document.getElementById("debt-detail-modal").classList.add("hidden");
+                return;
+            }
+            var displayName = records.customer;
+            var totalCustomerDebt = records.reduce(function(s, r) { return s + r.total; }, 0);
+
+            document.getElementById("dd-customer-name").innerText = "👤 " + displayName;
+            document.getElementById("dd-customer-sub").innerText = "Tổng đang nợ: " + formatMoney(totalCustomerDebt) + " (" + records.length + " lần mua)";
+
+            document.getElementById("dd-history-list").innerHTML = records.map(function(r) {
+                return "<div style='background:#0b0f19;border:1px solid #1e293b;border-radius:12px;padding:10px 12px;margin-bottom:8px;'>" +
+                    "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;'>" +
+                        "<span style='font-size:12px;font-weight:800;color:#60a5fa;'>📅 " + r.date + (r.time ? " (" + r.time + ")" : "") + "</span>" +
+                        "<span style='font-size:13px;font-weight:800;color:#fbbf24;'>" + formatMoney(r.total) + "</span>" +
+                    "</div>" +
+                    "<div style='font-size:12px;color:#e2e8f0;line-height:1.4;margin-bottom:6px;'>• " + r.itemsText + "</div>" +
+                    "<div style='display:flex;justify-content:flex-end;'>" +
+                        "<button onclick='settleSingleDebt(" + r.id + ", \"" + customerKey.replace(/"/g, '&quot;') + "\")' class='btn-small' style='color:#34d399;border-color:rgba(16,185,129,0.35);'>✔ Trả riêng lần này</button>" +
+                    "</div>" +
+                "</div>";
+            }).join("");
+
+            document.getElementById("dd-settle-all-btn").onclick = function() { settleAllCustomerDebt(customerKey); };
+            document.getElementById("debt-detail-modal").classList.remove("hidden");
+        }
+        function settleSingleDebt(id, customerKey) {
             var idx = (state.debts || []).findIndex(function(d) { return d.id === id; });
             if (idx === -1) return;
             var d = state.debts[idx];
-            if (!confirm("Xác nhận khách [" + d.customer + "] đã trả đủ " + formatMoney(d.total) + "?\nTiền sẽ được cộng vào Hũ Vốn & Hũ Lời.")) return;
+            if (!confirm("Xác nhận [" + d.customer + "] trả khoản nợ ngày " + d.date + " (" + formatMoney(d.total) + ")?")) return;
 
             state.capitalJar += d.cost;
             state.profitJar += d.profit;
@@ -513,7 +554,36 @@
             });
             state.debts.splice(idx, 1);
             saveState();
-            alert("Đã tất toán nợ của " + d.customer + "!\n+ Hũ Vốn: " + formatMoney(d.cost) + "\n+ Hũ Lời: " + formatMoney(d.profit));
+            openCustomerDebtDetail(customerKey);
+            showToast("✔ Đã gạch nợ ngày " + d.date);
+        }
+
+        function settleAllCustomerDebt(customerKey) {
+            var records = (state.debts || []).filter(function(d) { return d.customer.toLowerCase() === customerKey.toLowerCase(); });
+            if (records.length === 0) return;
+            var displayName = records.customer;
+            var totalAll = records.reduce(function(s, r) { return s + r.total; }, 0);
+            var totalCost = records.reduce(function(s, r) { return s + r.cost; }, 0);
+            var totalProfit = records.reduce(function(s, r) { return s + r.profit; }, 0);
+
+            if (!confirm("Xác nhận [" + displayName + "] đã trả HẾT toàn bộ " + formatMoney(totalAll) + "?\nTiền sẽ được cộng vào Hũ Vốn & Hũ Lời.")) return;
+
+            state.capitalJar += totalCost;
+            state.profitJar += totalProfit;
+            var now = new Date();
+            records.forEach(function(d) {
+                (d.items || []).forEach(function(it) {
+                    state.sales.unshift({
+                        id: Date.now() + Math.random(), halfKey: getHalfYearKey(now),
+                        date: now.toLocaleDateString("vi-VN"), time: "Trả hết nợ (" + displayName + ")",
+                        name: it.name, price: it.price, cost: it.cost, profit: it.profit, taxType: it.taxType || "normal"
+                    });
+                });
+            });
+            state.debts = state.debts.filter(function(d) { return d.customer.toLowerCase() !== customerKey.toLowerCase(); });
+            document.getElementById("debt-detail-modal").classList.add("hidden");
+            saveState();
+            alert("Đã tất toán toàn bộ nợ của " + displayName + "!\n+ Hũ Vốn: " + formatMoney(totalCost) + "\n+ Hũ Lời: " + formatMoney(totalProfit));
         }
 
         function renderDebts() {
@@ -522,25 +592,36 @@
             var totalAll = state.debts.reduce(function(sum, d) { return sum + d.total; }, 0);
             if (document.getElementById("total-debt-amount")) document.getElementById("total-debt-amount").innerText = formatMoney(totalAll);
 
-            var filtered = state.debts.filter(function(d) {
-                return d.customer.toLowerCase().indexOf(kw) !== -1 || d.itemsText.toLowerCase().indexOf(kw) !== -1;
+            var groups = {};
+            state.debts.forEach(function(d) {
+                var key = d.customer.trim().toLowerCase();
+                if (!groups[key]) {
+                    groups[key] = { key: key, name: d.customer.trim(), total: 0, count: 0, latestDate: d.date, allItems: [] };
+                }
+                groups[key].total += d.total;
+                groups[key].count += 1;
+                groups[key].allItems.push(d.itemsText);
+            });
+
+            var customerList = Object.values(groups).filter(function(g) {
+                return g.name.toLowerCase().indexOf(kw) !== -1 || g.allItems.join(" ").toLowerCase().indexOf(kw) !== -1;
             });
 
             var listEl = document.getElementById("debt-list");
             if (!listEl) return;
-            listEl.innerHTML = filtered.length === 0
-                ? "<p style='text-align:center;color:#64748b;padding:24px;font-size:12px'>Không có khoản nợ nào.</p>"
-                : filtered.map(function(d) {
-                    return "<div class='card' style='border-left:4px solid #f59e0b; padding:14px;'>" +
-                        "<div style='display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;'>" +
-                            "<div><span style='font-size:14px;font-weight:800;color:#fff;'>👤 " + d.customer + "</span>" +
-                            "<div style='font-size:11px;color:#94a3b8;margin-top:2px;'>📅 Ngày mua: " + d.date + (d.note ? " • " + d.note : "") + "</div></div>" +
-                            "<div style='font-size:15px;font-weight:800;color:#fbbf24;'>" + formatMoney(d.total) + "</div>" +
+            listEl.innerHTML = customerList.length === 0
+                ? "<p style='text-align:center;color:#64748b;padding:24px;font-size:12px'>Không có khách hàng nào đang nợ.</p>"
+                : customerList.map(function(g) {
+                    return "<div onclick='openCustomerDebtDetail(\"" + g.key.replace(/"/g, '&quot;') + "\")' class='card' style='border-left:4px solid #f59e0b; padding:14px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;'>" +
+                        "<div>" +
+                            "<div style='font-size:15px;font-weight:800;color:#fff;'>👤 " + g.name + "</div>" +
+                            "<div style='font-size:11px;color:#94a3b8;margin-top:4px;'>" + g.count + " lần mua nợ • Gần nhất: " + g.latestDate + "</div>" +
+                            "<div style='font-size:11px;color:#60a5fa;margin-top:4px;font-weight:600;'>👉 Bấm để xem chi tiết từng ngày</div>" +
                         "</div>" +
-                        "<div style='background:#0b0f19;padding:8px 10px;border-radius:8px;font-size:12px;color:#cbd5e1;margin:8px 0;'>" +
-                            "🛒 <b>Đã mua:</b> " + d.itemsText +
+                        "<div style='text-align:right;'>" +
+                            "<div style='font-size:10px;color:#94a3b8;'>Tổng nợ</div>" +
+                            "<div style='font-size:16px;font-weight:800;color:#fbbf24;margin-top:2px;'>" + formatMoney(g.total) + "</div>" +
                         "</div>" +
-                        "<button onclick='settleDebt(" + d.id + ")' class='btn-emerald' style='padding:9px;font-size:12px;'>✔ Khách Đã Trả Nợ (Tách vào 2 hũ)</button>" +
                     "</div>";
                 }).join("");
         }
