@@ -122,17 +122,22 @@
 
 
         <div id="view-inventory" class="hidden">
-            <div class="card">
+                       <div class="card">
                 <div class="card-title"><span>+ Thêm mặt hàng mới vào kho</span></div>
                 <div class="search-row" style="margin-bottom:8px">
                     <input type="text" id="new-barcode" placeholder="Mã vạch (Bấm cạnh để quét)" class="input-box">
                     <button onclick="startScanner('add')" class="btn-small" style="color:#fff">||||| Quét mã</button>
                 </div>
                 <div class="grid-2">
-                    <input type="text" id="new-name" placeholder="Tên hàng (VD: Bia Tiger)" class="input-box">
-                    <input type="number" id="new-stock" placeholder="Số lượng nhập" class="input-box">
-                    <input type="number" id="new-cost" placeholder="Giá VỐN" class="input-box">
-                    <input type="number" id="new-price" placeholder="Giá BÁN" class="input-box">
+                    <input type="text" id="new-name" placeholder="Tên hàng (VD: Mì Hảo Hảo)" class="input-box">
+                    <input type="text" id="new-unit" placeholder="Đơn vị lẻ (Gói, Lon, Chai...)" class="input-box">
+                    <input type="number" id="new-stock" placeholder="Tổng tồn kho (theo ĐV lẻ)" class="input-box">
+                    <input type="number" id="new-cost" placeholder="Giá VỐN (1 ĐV lẻ)" class="input-box">
+                    <input type="number" id="new-price" placeholder="Giá BÁN LẺ (1 ĐV lẻ)" class="input-box">
+                    <input type="number" id="new-box-qty" placeholder="1 Thùng = ? ĐV lẻ (VD: 30)" class="input-box">
+                </div>
+                <div style="margin-bottom:8px">
+                    <input type="number" id="new-box-price" placeholder="Giá BÁN NGUYÊN THÙNG (Bỏ trống nếu không bán thùng)" class="input-box">
                 </div>
                 <select id="new-tax-type" class="input-box">
                     <option value="normal">Hàng tạp hóa thường (Thuế GTGT + TNCN)</option>
@@ -140,6 +145,7 @@
                 </select>
                 <button onclick="addProduct()" class="btn-primary">Lưu Vào Kho</button>
             </div>
+
             <div class="card">
                 <div class="card-title"><span style="color:#fbbf24">📈 Hàng bán chạy — Cần nhập thêm</span></div>
                 <div id="hot-products-list"></div>
@@ -258,14 +264,15 @@
         }
 
 
-        const defaultProducts = [
-            { id: 1, barcode: "8934563138165", name: "Mì Hảo Hảo Tôm Chua Cay", cost: 3500, price: 4500, stock: 5, sold: 85, daysInStock: 10, taxType: "normal" },
-            { id: 2, barcode: "8935049500544", name: "Nước ngọt Coca Cola 330ml", cost: 7500, price: 10000, stock: 4, sold: 60, daysInStock: 12, taxType: "normal" },
-            { id: 3, barcode: "8934822101234", name: "Bia Tiger Lon 330ml", cost: 14500, price: 18000, stock: 24, sold: 45, daysInStock: 8, taxType: "special" },
-            { id: 4, barcode: "8936017360211", name: "Nước mắm Nam Ngư 750ml", cost: 38000, price: 45000, stock: 15, sold: 18, daysInStock: 20, taxType: "normal" },
-            { id: 5, barcode: "8934680021012", name: "Bánh quy bơ Danisa (Hộp)", cost: 130000, price: 160000, stock: 6, sold: 1, daysInStock: 55, taxType: "normal" },
-            { id: 6, barcode: "8934747001122", name: "Thuốc lá 555 Gold", cost: 32000, price: 38000, stock: 20, sold: 25, daysInStock: 14, taxType: "special" }
+               var defaultProducts = [
+            { id: 1, barcode: "8934563138165", name: "Mì Hảo Hảo Tôm Chua Cay", unit: "Gói", cost: 3500, price: 4500, boxQty: 30, boxPrice: 125000, stock: 65, sold: 85, daysInStock: 10, taxType: "normal" },
+            { id: 2, barcode: "8935049500544", name: "Nước ngọt Coca Cola 330ml", unit: "Lon", cost: 7500, price: 10000, boxQty: 24, boxPrice: 220000, stock: 48, sold: 60, daysInStock: 12, taxType: "normal" },
+            { id: 3, barcode: "8934822101234", name: "Bia Tiger Lon 330ml", unit: "Lon", cost: 14500, price: 18000, boxQty: 24, boxPrice: 410000, stock: 72, sold: 45, daysInStock: 8, taxType: "special" },
+            { id: 4, barcode: "8936017360211", name: "Nước mắm Nam Ngư 750ml", unit: "Chai", cost: 38000, price: 45000, boxQty: 12, boxPrice: 510000, stock: 18, sold: 18, daysInStock: 20, taxType: "normal" },
+            { id: 5, barcode: "8934680021012", name: "Bánh quy bơ Danisa", unit: "Hộp", cost: 130000, price: 160000, boxQty: 6, boxPrice: 920000, stock: 6, sold: 1, daysInStock: 55, taxType: "normal" },
+            { id: 6, barcode: "8934747001122", name: "Thuốc lá 555 Gold", unit: "Gói", cost: 32000, price: 38000, boxQty: 10, boxPrice: 365000, stock: 30, sold: 25, daysInStock: 14, taxType: "special" }
         ];
+
         let state = JSON.parse(localStorage.getItem('taphoa_final_ok')) || {
             capitalJar: 2500000, profitJar: 450000, products: defaultProducts,
             sales: [{ id: 101, halfKey: curHalf, date: new Date().toLocaleDateString('vi-VN'), time: "08:30", name: "Bia Tiger Lon (1 thùng)", price: 432000, cost: 348000, profit: 84000, taxType: "special" }],
@@ -393,30 +400,125 @@
             const v = prompt("Số dư Hũ Lời: " + formatMoney(state.profitJar) + ". Nhập số tiền rút:", state.profitJar), n = parseInt(v);
             if (n > 0 && n <= state.profitJar) { state.profitJar -= n; saveState(); showToast("Đã rút " + formatMoney(n)); }
         }
-        function addProduct() {
-            const barcode = document.getElementById('new-barcode').value.trim() || String(Date.now()), name = document.getElementById('new-name').value.trim();
-            const stock = parseInt(document.getElementById('new-stock').value), cost = parseInt(document.getElementById('new-cost').value), price = parseInt(document.getElementById('new-price').value);
-            const taxType = document.getElementById('new-tax-type').value;
-            if (!name || isNaN(stock) || isNaN(cost) || isNaN(price)) return alert("Vui lòng nhập đủ thông tin!");
-            state.products.unshift({ id: Date.now(), barcode: barcode, name: name, cost: cost, price: price, stock: stock, sold: 0, daysInStock: 1, taxType: taxType });
-            ['new-barcode','new-name','new-stock','new-cost','new-price'].forEach(i => document.getElementById(i).value = '');
+                function addProduct() {
+            var barcode = document.getElementById("new-barcode").value.trim() || String(Date.now());
+            var name = document.getElementById("new-name").value.trim();
+            var unit = document.getElementById("new-unit").value.trim() || "Đơn vị";
+            var stock = parseInt(document.getElementById("new-stock").value);
+            var cost = parseInt(document.getElementById("new-cost").value);
+            var price = parseInt(document.getElementById("new-price").value);
+            var boxQty = parseInt(document.getElementById("new-box-qty").value) || 0;
+            var boxPrice = parseInt(document.getElementById("new-box-price").value) || 0;
+            var taxType = document.getElementById("new-tax-type").value;
+            if (!name || isNaN(stock) || isNaN(cost) || isNaN(price)) return alert("Vui lòng nhập đủ Tên, Tồn kho, Giá vốn và Giá bán lẻ!");
+            state.products.unshift({ id: Date.now(), barcode: barcode, name: name, unit: unit, cost: cost, price: price, boxQty: boxQty, boxPrice: boxPrice, stock: stock, sold: 0, daysInStock: 1, taxType: taxType });
+            ["new-barcode","new-name","new-unit","new-stock","new-cost","new-price","new-box-qty","new-box-price"].forEach(function(i) { document.getElementById(i).value = ""; });
             saveState(); showToast("Đã lưu vào kho!");
         }
         function editProductPrompt(id) {
-            const p = state.products.find(x => x.id === id); if (!p) return;
-            const s = parseInt(prompt("Tồn kho mới cho " + p.name + ":", p.stock)), c = parseInt(prompt("Giá VỐN mới:", p.cost)), pr = parseInt(prompt("Giá BÁN mới:", p.price));
+            var p = state.products.find(function(x) { return x.id === id; }); if (!p) return;
+            var s = parseInt(prompt("Tồn kho mới cho " + p.name + ":", p.stock)), c = parseInt(prompt("Giá VỐN mới:", p.cost)), pr = parseInt(prompt("Giá BÁN mới:", p.price));
             if (!isNaN(s)) p.stock = s; if (!isNaN(c)) p.cost = c; if (!isNaN(pr)) p.price = pr;
             saveState(); showToast("Đã cập nhật sản phẩm!");
         }
+
+        let cart = [];
+        function addToCartByType(id, isBox) {
+            var p = state.products.find(function(x) { return x.id === id; });
+            if (!p || p.stock <= 0) return alert("Sản phẩm đã hết trong kho!");
+            var unitLabel = isBox ? "Thùng (" + p.boxQty + " " + (p.unit || "ĐV") + ")" : (p.unit || "Đơn vị");
+            var unitPrice = isBox ? p.boxPrice : p.price;
+            var deductPerItem = isBox ? p.boxQty : 1;
+            var cartKey = id + (isBox ? "_BOX" : "_UNIT");
+
+            var currentDeductInCart = cart.filter(function(c) { return c.id === id; }).reduce(function(sum, c) { return sum + (c.qty * c.deductPerItem); }, 0);
+            if (currentDeductInCart + deductPerItem > p.stock) {
+                return alert("Kho chỉ còn " + p.stock + " " + (p.unit || "đơn vị") + ", không đủ để thêm!");
+            }
+
+            var existing = cart.find(function(c) { return c.cartKey === cartKey; });
+            if (existing) { existing.qty += 1; }
+            else {
+                cart.push({
+                    cartKey: cartKey, id: p.id, name: p.name, unitLabel: unitLabel,
+                    price: unitPrice, cost: p.cost * deductPerItem, deductPerItem: deductPerItem,
+                    qty: 1, taxType: p.taxType || "normal"
+                });
+            }
+            renderCart();
+        }
+        function sellProduct(id) { addToCartByType(id, false); }
+
+        function changeCartQty(cartKey, delta) {
+            var item = cart.find(function(c) { return c.cartKey === cartKey; });
+            if (!item) return;
+            var p = state.products.find(function(x) { return x.id === item.id; });
+            var newQty = item.qty + delta;
+            if (newQty <= 0) { cart = cart.filter(function(c) { return c.cartKey !== cartKey; }); }
+            else {
+                var otherDeduct = cart.filter(function(c) { return c.id === item.id && c.cartKey !== cartKey; }).reduce(function(s, c) { return s + c.qty * c.deductPerItem; }, 0);
+                if (otherDeduct + newQty * item.deductPerItem > p.stock) return alert("Kho không đủ hàng!");
+                item.qty = newQty;
+            }
+            renderCart();
+        }
+        function clearCart() { cart = []; renderCart(); }
+        function renderCart() {
+            var box = document.getElementById("cart-box");
+            if (cart.length === 0) { box.classList.add("hidden"); return; }
+            box.classList.remove("hidden");
+            var total = 0;
+            document.getElementById("cart-items").innerHTML = cart.map(function(c) {
+                var sub = c.price * c.qty; total += sub;
+                return "<div style='display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:12px;border-bottom:1px dashed #1e293b'>" +
+                    "<div><div style='color:#f8fafc;font-weight:700'>" + c.name + " <span style='color:#fbbf24'>[" + c.unitLabel + "]</span></div>" +
+                    "<div style='color:#94a3b8;font-size:11px'>" + formatMoney(c.price) + " x <b>" + c.qty + "</b></div></div>" +
+                    "<div style='display:flex;align-items:center;gap:6px'>" +
+                        "<button onclick='changeCartQty(\"" + c.cartKey + "\",-1)' class='btn-small'>-</button>" +
+                        "<span style='font-weight:800'>" + c.qty + "</span>" +
+                        "<button onclick='changeCartQty(\"" + c.cartKey + "\",1)' class='btn-small'>+</button>" +
+                        "<span style='font-weight:700;color:#fff;min-width:65px;text-align:right'>" + formatMoney(sub) + "</span>" +
+                    "</div></div>";
+            }).join("");
+            document.getElementById("cart-total").innerText = formatMoney(total);
+        }
+        function checkoutCart() {
+            if (cart.length === 0) return;
+            var now = new Date(), totalCost = 0, totalProfit = 0;
+            cart.forEach(function(item) {
+                var p = state.products.find(function(x) { return x.id === item.id; });
+                var totalUnits = item.qty * item.deductPerItem;
+                if (p) { p.stock -= totalUnits; p.sold += totalUnits; }
+                var itemPrice = item.price * item.qty, itemCost = item.cost * item.qty, itemProfit = itemPrice - itemCost;
+                totalCost += itemCost; totalProfit += itemProfit;
+                state.capitalJar += itemCost; state.profitJar += itemProfit;
+                state.sales.unshift({
+                    id: Date.now() + Math.random(), halfKey: getHalfYearKey(now),
+                    date: now.toLocaleDateString("vi-VN"), time: now.toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"}),
+                    name: item.name + " (" + item.qty + " " + item.unitLabel + ")", price: itemPrice, cost: itemCost, profit: itemProfit, taxType: item.taxType
+                });
+            });
+            cart = []; renderCart(); saveState();
+            alert("Thanh toán thành công!\n+ Hũ Vốn: " + formatMoney(totalCost) + "\n+ Hũ Lời: " + formatMoney(totalProfit));
+        }
+
         function renderPOS() {
-            const kw = document.getElementById('search-product').value.toLowerCase();
-            document.getElementById('pos-product-list').innerHTML = state.products.filter(p => p.name.toLowerCase().includes(kw) || p.barcode.includes(kw)).map(p => {
-                const badge = p.taxType === 'special' ? "<div class='badge-ttdb'>Thuế TTĐB</div>" : "";
-                return "<div onclick='sellProduct(" + p.id + ")' class='prod-card' style='" + (p.stock === 0 ? "opacity:0.4" : "") + "'><div>" + badge + "<div class='prod-name'>" + p.name + "</div><div class='prod-stock'>Kho: " + p.stock + "</div></div><div class='prod-price'>" + formatMoney(p.price) + "</div></div>";
-            }).join('');
-            document.getElementById('sales-history').innerHTML = state.sales.length === 0 ? "<p style='text-align:center;color:#64748b;padding:16px;font-size:12px'>Chưa có giao dịch.</p>" : state.sales.slice(0, 10).map(s => {
+            var kw = document.getElementById("search-product").value.toLowerCase();
+            document.getElementById("pos-product-list").innerHTML = state.products.filter(function(p) { return p.name.toLowerCase().indexOf(kw) !== -1 || p.barcode.indexOf(kw) !== -1; }).map(function(p) {
+                var badge = p.taxType === "special" ? "<div class='badge-ttdb'>Thuế TTĐB</div>" : "";
+                var u = p.unit || "Đơn vị";
+                var boxBtn = (p.boxQty > 0 && p.boxPrice > 0)
+                    ? "<button onclick='event.stopPropagation();addToCartByType(" + p.id + ",true)' style='margin-top:6px;width:100%;background:rgba(245,158,11,0.15);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:4px;font-size:10px;font-weight:700;cursor:pointer'>+ Thùng (" + formatMoney(p.boxPrice) + ")</button>"
+                    : "";
+                return "<div onclick='addToCartByType(" + p.id + ",false)' class='prod-card' style='" + (p.stock === 0 ? "opacity:0.4" : "") + "'>" +
+                    "<div>" + badge + "<div class='prod-name'>" + p.name + "</div><div class='prod-stock'>Kho: " + p.stock + " " + u + "</div></div>" +
+                    "<div><div class='prod-price'>1 " + u + ": " + formatMoney(p.price) + "</div>" + boxBtn + "</div></div>";
+            }).join("");
+            document.getElementById("sales-history").innerHTML = state.sales.length === 0 ? "<p style='text-align:center;color:#64748b;padding:16px;font-size:12px'>Chưa có giao dịch.</p>" : state.sales.slice(0, 10).map(function(s) {
                 return "<div class='row-item'><div><span style='color:#64748b;margin-right:6px'>" + s.time + "</span><span style='font-weight:700'>" + s.name + "</span></div><div style='text-align:right'><div style='font-weight:700'>+" + formatMoney(s.price) + "</div><div style='font-size:10px;color:#34d399'>Lời: +" + formatMoney(s.profit) + "</div></div></div>";
-            }).join('');
+            }).join("");
+        }
+
         }
         function renderInventory() {
             const hot = state.products.filter(p => p.sold >= 30 || p.stock <= 6), slow = state.products.filter(p => p.sold <= 3 && p.daysInStock >= 30);
