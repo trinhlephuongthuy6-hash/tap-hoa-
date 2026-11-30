@@ -164,7 +164,7 @@
                 </div>
                 <select id="new-tax-type" class="input-box">
                     <option value="normal">Hàng tạp hóa thường (Thuế GTGT + TNCN)</option>
-                    <option value="special">Rượu, Bia, Thuốc lá (Thêm Thuế Tiêu thụ đặc biệt)</option>
+                    <option value="special">Rượu, Bia, (Thêm Thuế Tiêu thụ đặc biệt)</option>
                 </select>
                 <button onclick="addProduct()" class="btn-primary">Lưu Vào Kho</button>
             </div>
@@ -310,13 +310,14 @@
             { id: 3, barcode: "8934822101234", name: "Bia Tiger Lon 330ml", unit: "Lon", cost: 14500, price: 18000, boxQty: 24, boxPrice: 410000, stock: 72, sold: 45, daysInStock: 8, taxType: "special" },
             { id: 4, barcode: "8936017360211", name: "Nước mắm Nam Ngư 750ml", unit: "Chai", cost: 38000, price: 45000, boxQty: 12, boxPrice: 510000, stock: 18, sold: 18, daysInStock: 20, taxType: "normal" },
             { id: 5, barcode: "8934680021012", name: "Bánh quy bơ Danisa", unit: "Hộp", cost: 130000, price: 160000, boxQty: 6, boxPrice: 920000, stock: 6, sold: 1, daysInStock: 55, taxType: "normal" },
-            { id: 6, barcode: "8934747001122", name: "Thuốc lá 555 Gold", unit: "Gói", cost: 32000, price: 38000, boxQty: 10, boxPrice: 365000, stock: 30, sold: 25, daysInStock: 14, taxType: "special" }
+             { id: 6, barcode: "8934747001122", name: "Rượu nếp mới 500ml", unit: "Chai", cost: 45000, price: 55000, boxQty: 12, boxPrice: 630000, stock: 24, sold: 15, daysInStock: 14, taxType: "special" }
+
         ];
 
         let state = JSON.parse(localStorage.getItem('taphoa_final_ok')) || {
             capitalJar: 2500000, profitJar: 450000, products: defaultProducts,
             sales: [{ id: 101, halfKey: curHalf, date: new Date().toLocaleDateString('vi-VN'), time: "08:30", name: "Bia Tiger Lon (1 thùng)", price: 432000, cost: 348000, profit: 84000, taxType: "special" }],
-            taxConfig: { vatRate: 1.0, pitRate: 0.5, sctRate: 5.0, threshold6M: 500 }
+            taxConfig: { vatRate: 1.0, pitRate: 0.5, sctRate: 5.0, threshold6M: 250 }
         };
         ['vat','pit','sct'].forEach(k => document.getElementById('cfg-'+k).value = state.taxConfig[k+'Rate']);
         document.getElementById('cfg-threshold').value = state.taxConfig.threshold6M;
