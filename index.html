@@ -691,7 +691,7 @@
             var half = (m === 'ROLLING') ? curHalf : (y + "-" + m);
             var name = prompt("Tên khoản doanh thu:", "Doanh thu tổng hợp tạp hóa"); if (!name) return;
             var price = parseInt(prompt("Tổng doanh thu (VNĐ):", "15000000")); if (isNaN(price)) return;
-            var isSpec = confirm("Có phải Rượu, Bia, Thuốc lá (chịu Thuế Tiêu thụ đặc biệt) không?");
+            var isSpec = confirm("Có phải Rượu, Bia, (chịu Thuế Tiêu thụ đặc biệt) không?");
             state.sales.unshift({ id: Date.now(), halfKey: half, date: new Date().toLocaleDateString("vi-VN"), time: "Nhập tay", name: name, price: price, cost: Math.round(price * 0.8), profit: Math.round(price * 0.2), taxType: isSpec ? "special" : "normal" });
             saveState();
         }
