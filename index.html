@@ -644,19 +644,42 @@
         }
 
         
+                function deleteProduct(id) {
+            var p = state.products.find(function(x) { return x.id === id; });
+            if (!p) return;
+            if (confirm("Bạn có chắc muốn xóa mặt hàng [" + p.name + "] khỏi kho không?")) {
+                state.products = state.products.filter(function(x) { return x.id !== id; });
+                saveState();
+                showToast("🗑️ Đã xóa " + p.name + " khỏi kho!");
+            }
+        }
+
         function renderInventory() {
-            const hot = state.products.filter(p => p.sold >= 30 || p.stock <= 6), slow = state.products.filter(p => p.sold <= 3 && p.daysInStock >= 30);
-            document.getElementById('hot-products-list').innerHTML = hot.map(p => {
-                return "<div onclick='editProductPrompt(" + p.id + ")' class='row-item' style='cursor:pointer'><div><div style='font-weight:700'>" + p.name + "</div><div style='font-size:11px;color:#94a3b8'>Tồn " + p.stock + " • Đã bán " + p.sold + "</div></div><div style='text-align:right'><div style='font-size:10px;color:#f87171'>Gợi ý nhập</div><div style='font-size:14px;font-weight:800;color:#f87171'>" + Math.max(20, 45 - p.stock) + " cái</div></div></div>";
-            }).join('');
-            document.getElementById('slow-products-list').innerHTML = slow.map(p => {
-                return "<div onclick='editProductPrompt(" + p.id + ")' class='row-item' style='cursor:pointer'><div><div style='font-weight:700'>" + p.name + "</div><div style='font-size:11px;color:#94a3b8'>Tồn " + p.stock + " • Giá: " + formatMoney(p.price) + "</div></div><div style='text-align:right'><div style='font-size:10px;color:#facc15'>Vốn đang ứ</div><div style='font-size:14px;font-weight:800;color:#facc15'>" + formatMoney(p.stock * p.cost) + "</div></div></div>";
-            }).join('');
-            document.getElementById('all-products-list').innerHTML = state.products.map(p => {
-                const b = p.taxType === 'special' ? "<span class='badge-ttdb' style='margin-left:4px'>TTĐB</span>" : "";
-                return "<div class='row-item'><div><span style='font-weight:700'>" + p.name + "</span>" + b + "<div style='font-size:11px;color:#94a3b8'>Vốn: " + formatMoney(p.cost) + " | Bán: " + formatMoney(p.price) + " | Kho: " + p.stock + "</div></div><button onclick='editProductPrompt(" + p.id + ")' class='btn-small'>Sửa</button></div>";
+            var hot = state.products.filter(function(p) { return p.sold >= 30 || p.stock <= 6; });
+            var slow = state.products.filter(function(p) { return p.sold <= 3 && p.daysInStock >= 30; });
+            document.getElementById('hot-products-list').innerHTML = hot.length === 0
+                ? "<div style='font-size:12px;color:#64748b'>Chưa có hàng bán chạy đột biến.</div>"
+                : hot.map(function(p) {
+                    var u = p.unit || "đơn vị";
+                    return "<div onclick='editProductPrompt(" + p.id + ")' class='row-item' style='cursor:pointer'><div><div style='font-weight:700'>" + p.name + "</div><div style='font-size:11px;color:#94a3b8'>Đã bán: " + p.sold + " " + u + " • Tồn: " + p.stock + " " + u + "</div></div><span style='color:#34d399;font-weight:700'>Gợi ý nhập: +20 " + u + "</span></div>";
+                }).join('');
+            document.getElementById('slow-products-list').innerHTML = slow.length === 0
+                ? "<div style='font-size:12px;color:#64748b'>Không có hàng tồn kho quá lâu.</div>"
+                : slow.map(function(p) {
+                    var u = p.unit || "đơn vị";
+                    return "<div onclick='editProductPrompt(" + p.id + ")' class='row-item' style='cursor:pointer'><div><div style='font-weight:700'>" + p.name + "</div><div style='font-size:11px;color:#94a3b8'>Tồn " + p.daysInStock + " ngày • Còn " + p.stock + " " + u + "</div></div><span style='color:#fbbf24;font-weight:700'>Nên xả hàng</span></div>";
+                }).join('');
+            document.getElementById('all-products-list').innerHTML = state.products.map(function(p) {
+                var b = p.taxType === 'special' ? "<span class='badge-ttdb' style='margin-left:4px'>TTĐB</span>" : "";
+                var u = p.unit || "đơn vị";
+                return "<div class='row-item'><div><span style='font-weight:700'>" + p.name + "</span>" + b + "<div style='font-size:11px;color:#94a3b8'>Vốn: " + formatMoney(p.cost) + " | Bán: " + formatMoney(p.price) + "/" + u + " | Tồn: <b>" + p.stock + " " + u + "</b></div></div>" +
+                    "<div style='display:flex;align-items:center;gap:6px'>" +
+                        "<button onclick='editProductPrompt(" + p.id + ")' class='btn-small' title='Sửa'>✎</button>" +
+                        "<button onclick='deleteProduct(" + p.id + ")' class='btn-small' style='color:#f87171;border-color:rgba(248,113,113,0.35)' title='Xóa món này'>🗑️</button>" +
+                    "</div></div>";
             }).join('');
         }
+
         function updateTaxConfig() {
             ['vat','pit','sct'].forEach(k => state.taxConfig[k + 'Rate'] = parseFloat(document.getElementById('cfg-' + k).value) || 0);
             state.taxConfig.threshold6M = parseFloat(document.getElementById('cfg-threshold').value) || 0; saveState();
